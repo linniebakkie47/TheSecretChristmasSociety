@@ -1,0 +1,63 @@
+body:has(.world){overflow:hidden;background:#100d08}
+main:has(.world){width:100%;padding:0}
+.world{position:relative;isolation:isolate;width:100%;height:100vh;height:100dvh;color:#fff4dc;overflow:hidden;background:#130b06}
+.world button{margin:0;min-height:44px;min-width:44px;width:auto;touch-action:manipulation}
+.world :focus-visible{outline:3px solid white;outline-offset:3px}
+.scene,.scene canvas,.veil,.objects{position:absolute;inset:0;width:100%;height:100%}
+.scene{touch-action:none;user-select:none;cursor:grab;background-color:#322215;overflow:hidden}
+.scene:active{cursor:grabbing}
+.scene button{touch-action:none}
+.scene canvas,.veil{pointer-events:none}
+.veil{background:linear-gradient(#050806e8,transparent 23% 69%,#090806b8 85%,#060805);box-shadow:inset 0 0 10vw #12080166}
+.world .top,.world .foot{position:absolute;left:0;right:0;pointer-events:none;text-align:center;padding:0 12px}
+.world .top{top:max(env(safe-area-inset-top),16px);display:grid;grid-template-columns:46px 1fr 46px;align-items:center;gap:4px}
+.world .top button,.world .foot button{pointer-events:auto}
+.world .top h1{font-size:clamp(1.37rem,5.6vw,2.1rem);text-shadow:0 2px 6px black;margin:4px 0;color:#ffedc8}
+.world .top small{color:#f3d9a1;font-size:.65rem;letter-spacing:.18em;text-transform:uppercase;text-shadow:0 1px 5px #000}
+.world .disc,.world .rotate{border:1px solid #d5b06f;border-radius:50%;background:#10241edb;color:#ffe1a0;height:46px;width:46px;display:grid;place-items:center;padding:0;font:1.55rem Georgia;box-shadow:0 2px 8px #0005}
+.disc img{width:37px;display:block}
+.world .rotate{position:absolute;top:48%;background:#130d08a8;font-size:2rem;line-height:1}
+.rotate.prev{left:7px}.rotate.next{right:7px}
+.world .foot{bottom:max(env(safe-area-inset-bottom),12px)}
+.world .tools{background:linear-gradient(180deg,#193c30f5,#061912);border:var(--kader);border-radius:16px;display:flex;justify-content:space-evenly;width:min(100%,440px);margin:auto;box-shadow:0 8px 24px #0009;pointer-events:auto}
+.tools button{flex:1;background:none;border:0;padding:5px 1px;font:500 .8rem/1.3 system-ui;color:#fce4b5}
+.tools img{display:block;width:40px;height:40px;margin:auto}
+.world .guide{margin:0 auto 10px;width:fit-content;max-width:96%;padding:7px 14px;font-size:.87rem;background:#140f0bcb;border-radius:15px;text-shadow:0 1px 2px #000}
+.world .hot{position:absolute;transform:translate(-50%,-50%);background:transparent;border:0;padding:0;display:grid;justify-items:center;align-content:center;min-height:52px;min-width:54px}
+.hot .spark{border:1px solid #f7dd9f;background:radial-gradient(#9b5b1d,#5c2f0d99);border-radius:50%;font:24px/34px Georgia;height:36px;width:36px;box-shadow:0 0 0 5px #ffd37644,0 0 27px #ffb528;color:#fff4cd;animation:light 2.8s infinite alternate}
+.hot b{padding:4px 10px;border:1px solid #e6bf77b0;background:#110d09e8;white-space:nowrap;max-width:140px;text-overflow:ellipsis;overflow:hidden;font:500 .83rem system-ui;position:absolute;top:calc(100% + 1px);border-radius:13px;color:#ffedcf}
+.hot img{width:58px;height:58px;object-fit:cover;border-radius:50%;border:3px double #fac878;box-shadow:0 3px 14px #000;background:#181008}
+.hot.person:after{content:'';position:absolute;bottom:2px;right:2px;border-radius:50%;background:#83fa96;width:12px;height:12px;border:2px solid #102820}
+.hot.star .spark{background:none;border:none;color:#fff4c4;text-shadow:0 0 9px orange;box-shadow:none;font-size:24px}
+.world .fire{position:absolute;pointer-events:none;transform:translate(-50%,-50%);background:radial-gradient(closest-side,#ffb2347d,transparent);width:170px;height:175px;mix-blend-mode:screen;animation:light .39s ease-in-out infinite alternate}
+@keyframes light{0%{opacity:.57}55%{opacity:.93}75%{opacity:.72}100%{opacity:1}}
+@keyframes enter{from{filter:brightness(.28);transform:scale(1.05)}to{filter:none;transform:scale(1)}}
+.enter{animation:enter .55s ease-out}
+#sheet{padding:0;width:min(94%,535px);max-height:88dvh;overscroll-behavior:contain}
+#sheet .sheethead{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:10px 16px;gap:10px;background:#0b211b;z-index:3;border-bottom:1px solid #907449}
+.sheethead h2{margin:0;font-size:1.35rem}
+.sheethead button{flex:none;padding:0;width:44px;margin:0}
+#inside{padding:16px}
+#inside .mantel{display:none}
+#inside .hall{margin:0}
+#inside .gathering{background:none}
+#inside .card{padding:12px;margin:6px 0}
+#inside .illustration{max-height:25vh;max-width:100%;display:block;margin:auto auto 1rem}
+#inside .route{display:flex;align-items:center;gap:12px;text-align:left;background:#112e25;border:1px solid #ba9659;font-size:1.12rem;padding:6px}
+.route img{width:26%;height:60px;border-radius:4px;object-fit:cover}
+#inside .route[aria-current=true]{background:#602331}
+#inside .story{font:1.3rem/1.5 Georgia;color:#422416;background:#fff2cf url(images/collectie/perkament.png) center/100% 100%;padding:2rem}
+#status{z-index:8}
+@media(max-height:550px){.tools img{display:none}.world .guide{display:none}.world .top{top:3px}.world .foot{bottom:4px}.hot b{top:93%}.world .top h1{font-size:1.2rem}}
+@media(prefers-reduced-motion:reduce){.world *{animation:none!important}}
+#status:not(:empty){pointer-events:none;bottom:auto;top:12%;width:min(90%,420px);left:50%;transform:translateX(-50%);text-align:center;font-size:.95rem;background:#fff2d6}
+.hot b{max-width:112px}
+.hot.person b{font-size:.77rem;max-width:99px}
+.world [aria-pressed=true]{background:var(--bordeaux)}
+#intro{padding:0;max-height:96dvh;background:#071711;width:min(94vw,48dvh);border:1px solid var(--goud)}
+#intro video{display:block;width:100%;max-height:calc(96dvh - 54px);aspect-ratio:9/16}
+#intro button{margin:0;border:none;border-radius:0}
+#watchIntro{max-width:440px;margin:12px auto}
+.tools button{position:relative}
+.tools button[data-act=post].new:after{position:absolute;content:'';background:#ffcb61;border:2px solid #651f32;width:10px;height:10px;border-radius:50%;top:5px;right:13%}
+@media(max-width:365px){.tools button{font-size:.71rem}.tools img{width:34px;height:34px}}

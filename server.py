@@ -1,0 +1,304 @@
+"""Lokale ontwikkelserver voor The Secret Christmas Society."""
+import base64
+import hashlib
+import json
+import mimetypes
+import os
+import secrets
+import sqlite3
+import time
+from collections import deque
+from contextlib import closing
+from http.cookies import SimpleCookie
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+ROOT = Path(__file__).resolve().parent
+APP = ROOT / "app"
+DB = ROOT / "private" / "society.sqlite"
+FIRST = ROOT / "beheer-code.txt"
+attempts = deque()
+
+
+class Problem(Exception):
+    def __init__(self, message, status=400):
+        self.status = status
+        super().__init__(message)
+
+
+def check(valid, message="Controleer de ingevulde gegevens.", status=400):
+    if not valid:
+        raise Problem(message, status)
+
+
+def string(value, limit, required=True):
+    check(isinstance(value, str) and len(value) <= limit)
+    check(not required or value.strip())
+    value.encode()
+    return value.strip()
+
+
+def number(value):
+    check(type(value) is int and 0 < value < 2**53)
+    return value
+
+
+def digest(code):
+    return hashlib.sha256(code.encode()).hexdigest()
+
+
+def new_code():
+    return ''.join(secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(12))
+
+
+def init():
+    DB.parent.mkdir(mode=0o700, exist_ok=True)
+    with closing(sqlite3.connect(DB)) as db, db:
+        db.executescript("""
+        CREATE TABLE IF NOT EXISTS players(
+            id INTEGER PRIMARY KEY, name TEXT, code TEXT UNIQUE, admin INTEGER DEFAULT 0,
+            alias TEXT DEFAULT '', photo TEXT DEFAULT '', answers TEXT DEFAULT '[]',
+            teamId INTEGER, confirmed INTEGER DEFAULT 0);
+        CREATE TABLE IF NOT EXISTS teams(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
+        CREATE TABLE IF NOT EXISTS missions(id INTEGER PRIMARY KEY, title TEXT, body TEXT, at INTEGER);
+        CREATE TABLE IF NOT EXISTS done(mission INTEGER, team INTEGER, PRIMARY KEY(mission,team));
+        CREATE TABLE IF NOT EXISTS presence(token TEXT, tab TEXT, seen REAL, PRIMARY KEY(token,tab));
+        CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, player INTEGER, expires REAL);
+        """)
+        db.execute("BEGIN IMMEDIATE")
+        if not db.execute("SELECT 1 FROM players").fetchone():
+            code = new_code()
+            db.execute("INSERT INTO players(name,code,admin) VALUES('Linda',?,1)", (digest(code),))
+            with FIRST.open('x') as out:
+                out.write(code + '\n')
+
+
+def missions(q, admin=False):
+    now = int(time.time()*1000)
+    return [dict(row, done=[d[0] for d in q("SELECT team FROM done WHERE mission=?", (row["id"],))])
+            for row in q("SELECT * FROM missions WHERE ? OR at<=? ORDER BY at,id", (admin,now))]
+
+
+def api(db, route, data, token, headers):
+    q = db.execute
+    now = time.time()
+    if route == '/api/login':
+        while attempts and attempts[0] < now - 60:
+            attempts.popleft()
+        check(len(attempts) < 30, "Te veel pogingen. Wacht een minuut.", 429)
+        code = string(data.get("code"), 64).upper()
+        player = q("SELECT id FROM players WHERE code=?", (digest(code),)).fetchone()
+        if not player:
+            attempts.append(now)
+            raise Problem("Deze code is niet geldig.", 401)
+        sid = secrets.token_urlsafe(32)
+        q("DELETE FROM sessions WHERE expires<=? OR token=?", (now,token))
+        q("INSERT INTO sessions VALUES(?,?,?)", (digest(sid),player[0],now+2592000))
+        headers["Set-Cookie"] = f"session={sid}; Path=/; HttpOnly; SameSite=Strict; Max-Age=2592000"
+        return {"ok": True}
+    if route == '/api/logout':
+        q("DELETE FROM sessions WHERE token=?", (token,))
+        headers["Set-Cookie"] = "session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0"
+        return {"ok": True}
+
+    me = q("""SELECT id,name,alias,photo,answers,teamId,admin FROM players
+              JOIN sessions ON player=id WHERE token=? AND expires>?""", (token,now)).fetchone()
+    check(me, "Log opnieuw in.", 401)
+    uid, team = me["id"], me["teamId"]
+    if route in ('/api/pulse', '/api/away'):
+        tab = string(data.get('tab'), 64)
+        q("DELETE FROM presence WHERE seen<=? OR (token=? AND tab=?)",(now-20,token,tab))
+        if route == '/api/away':
+            return {"ok": True}
+        q("INSERT INTO presence VALUES(?,?,?)",(token,tab,now))
+    online = {row[0] for row in q("SELECT player FROM sessions JOIN presence USING(token) WHERE expires>? AND seen>?",(now,now-20))}
+    if route in ('/api/state','/api/pulse'):
+        players = []
+        teams = []
+        for p in q("SELECT id,coalesce(nullif(alias,''),name) AS alias,photo,teamId,answers FROM players ORDER BY id"):
+            if p['id'] not in online and p['id'] != uid:
+                players.append(dict(id=p['id'],alias=p['alias'],online=False))
+                continue
+            item = dict(p,online=True)
+            item["blunder"] = (json.loads(item.pop("answers")) or [""])[0]
+            players.append(item)
+        for t in q("SELECT * FROM teams"):
+            group = q("SELECT id,confirmed FROM players WHERE teamId=?", (t["id"],)).fetchall()
+            teams.append(dict(t, members=[p[0] for p in group], confirmed=[p[0] for p in group if p[1]]))
+        return dict(me=dict(me, answers=json.loads(me["answers"]), admin=bool(me["admin"])),
+                    players=players, teams=teams, missions=missions(q))
+    if route == '/api/profile':
+        alias = string(data.get("alias"), 60)
+        answers = data.get("answers")
+        check(isinstance(answers,list) and len(answers)<=30)
+        answers = [string(a,1000,False) for a in answers]
+        photo = string(data.get("photo") or "", 750000, False)
+        if photo:
+            check(photo.startswith("data:image/jpeg;base64,"), "Kies een JPEG-foto.")
+            raw = base64.b64decode(photo.split(",",1)[1], validate=True)
+            check(raw.startswith(b'\xff\xd8\xff') and raw.endswith(b'\xff\xd9')
+                  and b'Exif\x00\x00' not in raw, "Kies een JPEG-foto zonder locatiegegevens.")
+        q("UPDATE players SET alias=?, photo=?, answers=? WHERE id=?", (alias,photo,json.dumps(answers),uid))
+    elif route == '/api/team':
+        members = data.get("members")
+        check(isinstance(members,list) and len(members) in (1,2))
+        ids = [number(i) for i in members]
+        check(uid not in ids and len(set(ids))==len(ids), "Kies een andere speler.")
+        check(set(ids) <= online, "Een medeplichtige is vertrokken. Kies iemand die nog online is.",409)
+        if team:
+            group = q("SELECT id,confirmed FROM players WHERE teamId=?", (team,)).fetchall()
+            check(len(group)+len(ids)<=3 and any(r[0]==uid and r[1] for r in group),
+                  "Bevestig eerst je plek of controleer of er nog ruimte is.",409)
+            tid = team
+        else:
+            name = string(data.get("name"), 80)
+            tid = q("INSERT INTO teams(name) VALUES(?)", (name,)).lastrowid
+            q("UPDATE players SET teamId=?,confirmed=1 WHERE id=?", (tid,uid))
+        for pid in ids:
+            changed = q("UPDATE players SET teamId=?,confirmed=0 WHERE id=? AND teamId IS NULL",
+                        (tid,pid)).rowcount
+            check(changed==1, "Deze speler is al bezet.",409)
+    elif route in ('/api/confirm','/api/leave','/api/done'):
+        check(team, "Je hebt nog geen team.")
+        ready = q("SELECT SUM(confirmed) FROM players WHERE teamId=?", (team,)).fetchone()[0]==3
+        if route == '/api/confirm':
+            q("UPDATE players SET confirmed=1 WHERE id=?", (uid,))
+        elif route == '/api/leave':
+            check(not ready, "Dit team is al bevestigd.",409)
+            q("UPDATE players SET confirmed=0,teamId=NULL WHERE teamId=?", (team,))
+            q("DELETE FROM teams WHERE id=?", (team,))
+        else:
+            check(ready, "Wacht tot iedereen het team bevestigd heeft.")
+            mid = number(data.get("id"))
+            check(q("SELECT 1 FROM missions WHERE id=? AND at<=?",(mid,int(now*1000))).fetchone(),
+                  "Deze missie is niet beschikbaar.",404)
+            q("INSERT OR IGNORE INTO done VALUES(?,?)", (mid,team))
+    else:
+        check(me["admin"], "Alleen voor beheer.",403)
+        if route == '/api/admin':
+            return dict(players=[dict(p) for p in q("SELECT id,name,alias,teamId FROM players")],
+                        missions=missions(q,True))
+        if route == '/api/add':
+            check(q("SELECT COUNT(*) FROM players").fetchone()[0]<15, "Alle vijftien plekken zijn bezet.",409)
+            code = new_code()
+            q("INSERT INTO players(name,code) VALUES(?,?)",(string(data.get("name"),80),digest(code)))
+            return {"code":code}
+        if route == '/api/reset':
+            pid = number(data.get("id"))
+            code = new_code()
+            check(q("UPDATE players SET code=? WHERE id=?", (digest(code),pid)).rowcount, "Onbekende speler.")
+            q("DELETE FROM sessions WHERE player=?", (pid,))
+            return {"code":code}
+        if route == '/api/mission':
+            values = (string(data.get("title"),150),string(data.get("body"),10000),number(data.get("at")))
+            if data.get("id") is None:
+                q("INSERT INTO missions(title,body,at) VALUES(?,?,?)", values)
+            else:
+                check(q("UPDATE missions SET title=?,body=?,at=? WHERE id=?",
+                        (*values,number(data["id"]))).rowcount,"Onbekende missie.")
+        else:
+            raise Problem("Onbekend verzoek.",404)
+    return {"ok": True}
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def send(self, status, content, mime, headers=None):
+        self.send_response(status)
+        self.send_header("Content-Type", mime)
+        self.send_header("Content-Length", str(len(content)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        for key,value in (headers or {}).items():
+            self.send_header(key,value)
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(content)
+
+    def media(self, file):
+        size = file.stat().st_size
+        first, last = 0, size - 1
+        headers = {"Accept-Ranges": "bytes"}
+        request = self.headers.get("Range", "")
+        if request.startswith("bytes="):
+            try:
+                a, b = request[6:].split("-", 1)
+                if a:
+                    first = int(a)
+                    if b:
+                        last = min(last, int(b))
+                else:
+                    first = max(0, size - int(b))
+                if not 0 <= first <= last:
+                    raise ValueError()
+            except ValueError:
+                return self.send(416,b"","text/plain",{"Content-Range":f"bytes */{size}"})
+            headers["Content-Range"] = f"bytes {first}-{last}/{size}"
+        with file.open("rb") as stream:
+            stream.seek(first)
+            data = stream.read(last-first+1)
+        try:
+            self.send(206 if "Content-Range" in headers else 200,data,
+                      "audio/mp4" if file.suffix==".m4a" else "video/mp4",headers)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+    def request_data(self):
+        if self.command != 'POST':
+            return {}
+        check(self.headers.get_content_type()=="application/json","Gebruik JSON.",415)
+        size = int(self.headers.get("Content-Length",0))
+        check(0<=size<=1000000, "Verklein de foto.",413)
+        payload = json.loads(self.rfile.read(size) or b'{}')
+        check(isinstance(payload,dict))
+        return payload
+
+    def handle_route(self):
+        port = self.server.server_port
+        host = self.headers.get("Host")
+        check(host in (f"localhost:{port}",f"127.0.0.1:{port}"),"Onbekend adres.",403)
+        check(self.headers.get("Origin") in (None,"http://"+host),"Onbekende herkomst.",403)
+        route = unquote(urlsplit(self.path).path)
+        if not route.startswith('/api/'):
+            check(self.command!='POST',"Onbekend verzoek.",404)
+            file = (APP / (route.lstrip('/') or 'index.html')).resolve()
+            check(APP in file.parents and file.is_file() and not any(
+                p.startswith('.') for p in file.relative_to(APP).parts),"Niet gevonden.",404)
+            if file.suffix in (".mp4",".m4a"):
+                return self.media(file)
+            return self.send(200,file.read_bytes(),mimetypes.guess_type(str(file))[0] or 'application/octet-stream')
+        check((self.command=='POST') == (route not in ('/api/state','/api/admin')), "Verkeerde methode.",405)
+        data = self.request_data()
+        cookie = SimpleCookie(self.headers.get("Cookie",""))
+        token = digest(cookie["session"].value if "session" in cookie else "")
+        headers = {}
+        with closing(sqlite3.connect(DB)) as db, db:
+            db.row_factory = sqlite3.Row
+            db.execute("BEGIN IMMEDIATE" if self.command=='POST' else "BEGIN")
+            result = api(db, route, data, token, headers)
+        self.send(200,json.dumps(result).encode(),"application/json",headers)
+
+    def do_GET(self):
+        try:
+            return self.handle_route()
+        except Problem as error:
+            status, message = error.status, str(error)
+        except (ValueError, RecursionError):
+            status, message = 400, "Controleer je invoer."
+        except (sqlite3.Error, OSError):
+            status, message = 500, "Probeer het opnieuw."
+        self.send(status,json.dumps({"error":message}).encode(),"application/json")
+
+    do_POST = do_HEAD = do_GET
+
+
+if __name__ == '__main__':
+    import sys
+    os.umask(0o077)
+    port = int(sys.argv[1]) if len(sys.argv)>1 else 8000
+    with ThreadingHTTPServer(('127.0.0.1',port), Handler) as server:
+        init()
+        server.serve_forever()
