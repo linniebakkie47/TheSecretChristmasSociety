@@ -118,14 +118,21 @@ def play(base, code):
     assert guest.state()['me']['teamId'] is None
     for i in range(0, 15, 3):
         leader = players[i]
-        leader.call('team', {'name': f'Trio {i}', 'members': ids[i+1:i+3]})
+        if i==12:
+            create={'name':'Trio 12','moves':[{'id':pid,'from':None,'confirmed':False,'to':'new'} for pid in ids[i:i+2]]}
+            guest.call('admin-team',create,reject=403)
+            admin.call('admin-team',create)
+            dest=leader.state()['me']['teamId']
+            admin.call('admin-team',{'name':'','moves':[{'id':ids[-1],'from':None,'confirmed':False,'to':dest}]})
+        else:
+            leader.call('team', {'name': f'Trio {i}', 'members': ids[i+1:i+3]})
         if i == 0:
             group = {'title': 'Trio', 'body': 'Samen', 'at': int(time.time() * 1000),
                      'scope': 'team', 'target': leader.state()['me']['teamId']}
             admin.call('letter', group)
             assert 'Trio' not in inbox(guest)
             players[3].call('team', {'name': 'Overlap', 'members': [ids[1], ids[4]]}, reject=True)
-        for count, invited in enumerate(players[i+1:i+3], start=1):
+        for count, invited in enumerate(players[i+1:i+3] if i!=12 else [], start=1):
             pending = next(t for t in leader.state()['teams'] if t['id'] == leader.state()['me']['teamId'])
             assert len(pending['confirmed']) == count
             invited.call('confirm', {})
@@ -245,6 +252,24 @@ def play(base, code):
     admin.call('letter', dict(future, id=letters['Later'], at=now))
     assert 'Later' in inbox(outsider)
     print('Gerichte brieven, leesstatus en herplanning gecontroleerd')
+    admin.call('admin-team',{'name':'Zes','moves':[]},reject=409)
+    a,b=guest.state()['me']['teamId'],players[3].state()['me']['teamId']
+    def move(i,source,target):
+        return {'id':ids[i],'from':source,'to':target,'confirmed':source is not None}
+    def arrange(*changes,reject=False):
+        admin.call('admin-team',{'name':'','moves':list(changes)},reject=reject)
+    arrange(move(1,a,b),reject=409)
+    assert guest.state()['me']['teamId']==a
+    arrange(move(1,a,b),move(3,b,a))
+    assert guest.state()['me']['teamId']==b and 'Trio' not in inbox(guest)
+    assert players[3].state()['chat'][-1]['body']=='Overleg met mijn trio'
+    guest.call('chat',{'body':'Verouderd venster','teamId':a},reject=409)
+    arrange(move(1,a,None),reject=409)
+    arrange(move(1,b,None))
+    assert guest.state()['me']['teamId'] is None
+    arrange(move(1,None,a),move(3,a,b))
+    assert guest.state()['chat'][-1]['body']=='Overleg met mijn trio'
+    print('Team maken, toevoegen, volle teams ruilen, weghalen en terugzetten gecontroleerd')
     return replacement, updated
 
 

@@ -74,3 +74,9 @@ dialog::backdrop{background:#000b;backdrop-filter:blur(4px)}
 #profile .saveDossier{position:sticky;bottom:0;background:#0b221d;padding:4px 0}
 #profile .saveDossier>*{margin:4px 0}
 #profile .muted{line-height:1.45}
+
+#roster .rosterRow{display:grid;grid-template-columns: minmax(0,2fr) minmax(0,3fr);gap:10px;align-items:center;border-top:1px solid #cba56455;padding:10px 0;margin:0;overflow-wrap:anywhere}
+.rosterRow select{margin:0;width:100%}
+.rosterRow small{display:block;color:#ecce96}
+#teamCounts{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+#teamCounts p{background:#102b22;border:1px solid #cba56488;border-radius:12px;padding:5px 10px;margin:0;overflow-wrap:anywhere}

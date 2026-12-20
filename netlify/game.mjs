@@ -12,6 +12,43 @@ const normalize=s=>s.toLowerCase().replace(/[ -]/g,'')
 const format=/^[a-z]{7,20}[0-9]{6}$/
 const derive=(value,salt)=>scryptSync(value,salt,32,{N:32768,r:8,p:3,maxmem:64*1024*1024})
 const player=(id,name,code)=>({id,name,code,admin:id===1,teamId:null,alias:'',answers:[],photo:''})
+function manageTeams(g,d,bell){
+ const {players,teams}=g
+ const name=str(d.name,80,true)
+ check(!name||teams.length<5,409,'Er zijn al vijf teams. Gebruik een bestaand team.')
+ check(!name||!teams.some(t=>t.name.toLowerCase()===name.toLowerCase()),409,'Die teamnaam bestaat al.')
+ const next=teams.map(t=>({...t,members:[...t.members],confirmed:[...t.confirmed]}))
+ const fresh={id:g.serial+1,name,organizerId:null,members:[],confirmed:[]}
+ if(name)next.push(fresh)
+ check(Array.isArray(d.moves)&&d.moves.length<=15&&(name||d.moves.length))
+ const changes=new Map()
+ for(const move of d.moves){
+  const p=players.find(p=>p.id===move?.id)
+  check(p&&!changes.has(p))
+  const old=next.find(t=>t.id===p.teamId)
+  check(p.teamId===move.from&&!!old?.confirmed.includes(p.id)===move.confirmed,409,'De indeling is veranderd. Vernieuw het overzicht.')
+  const dest=move.to==='new'&&name?fresh:next.find(t=>t.id===move.to&&t!==fresh)
+  check((move.to===null||dest)&&dest!==old)
+  if(old){
+   old.members=old.members.filter(id=>id!==p.id)
+   old.confirmed=old.confirmed.filter(id=>id!==p.id)
+   if(old.organizerId===p.id)old.organizerId=null
+  }
+  if(dest){dest.members.push(p.id);dest.confirmed.push(p.id)}
+  changes.set(p,dest?.id??null)
+ }
+ for(const t of next){
+  check(t.members.length<=3,409,'Een team mag maximaal drie spelers hebben, inclusief uitnodigingen.')
+  if(!t.slot&&t.confirmed.length===3)t.slot=1+next.filter(x=>x.slot).length
+ }
+ if(name)g.serial=fresh.id
+ g.teams=next
+ for(const [p,id] of changes){
+  p.teamId=id
+  bell.events=bell.events.filter(e=>e.source!=='invite-'+p.id)
+ }
+ return {ok:true}
+}
 export function play(g,route,d,token,headers,isAdmin){
  const now=Date.now()
  if(!g.players){
@@ -100,6 +137,7 @@ export function play(g,route,d,token,headers,isAdmin){
   if(!l.read.includes(uid))l.read.push(uid)
  }else if(route==='chat'){
   check(joined,403)
+  check(d.teamId===undefined||d.teamId===member,409,'Je team is veranderd. Open je teamkamer opnieuw.')
   event(g,'Bericht in de teamkamer','Een teamgenoot heeft iets geschreven.','chat',{scope:'team',target:member,except:uid})
   chat.push({id:chat.length+1,alias:me.alias||me.name,teamId:member,body:str(d.body,1000),at:now})
  }else if(route==='profile'){
@@ -117,6 +155,7 @@ export function play(g,route,d,token,headers,isAdmin){
  }else if(route==='team'){
   const ids=d.members
   check(Array.isArray(ids)&&[1,2].includes(ids.length)&&new Set(ids).size===ids.length&&!ids.includes(uid))
+  check(team||teams.length<5,409,'Er zijn al vijf teams. Vraag de beheerder om een plek.')
   const group=team||{id:++g.serial,name:str(d.name,80),organizerId:uid,members:[uid],confirmed:[uid]}
   check(group.confirmed.includes(uid)&&group.members.length+ids.length<=3,409)
   for(const id of ids){
@@ -133,7 +172,7 @@ export function play(g,route,d,token,headers,isAdmin){
   if(!joined)team.confirmed.push(uid)
   if(!team.slot&&team.confirmed.length===3)team.slot=1+teams.filter(t=>t.slot).length
  }else if(route==='leave'||route==='decline'){
-  check(team&&!team.slot&&(route!=='decline'||!joined),409)
+  check(team&&(!team.slot||!joined)&&(route!=='decline'||!joined),409)
   const expired=uid===team.organizerId?team.members:[uid]
   bell.events=bell.events.filter(e=>!expired.some(id=>e.source==='invite-'+id))
   if(uid===team.organizerId){
@@ -148,7 +187,7 @@ export function play(g,route,d,token,headers,isAdmin){
   check(m?.frames?.some(f=>f.team===d.team),404)
   return {mission:m.id,team:d.team}
  }else if(route==='repair'){
-  check(team?.slot,403)
+  check(team?.slot&&team.confirmed.length===3,403)
   const m=missions.find(m=>m.id===d.id&&m.at<=now&&m.finale)
   check(m,404)
   if(!m.repaired){
@@ -157,7 +196,7 @@ export function play(g,route,d,token,headers,isAdmin){
    event(g,'De Noordster straalt weer!','Drie stukken, één licht. Maak nu jullie teamportret.','book')
   }
  }else if(route==='done'){
-  check(team?.slot)
+  check(team?.slot&&team.confirmed.length===3)
   const m=missions.find(m=>m.id===d.id&&m.at<=now)
   check(m,404)
   check(!m.finale||m.repaired,409,'Herstel eerst samen de Noordster.')
@@ -175,6 +214,7 @@ export function play(g,route,d,token,headers,isAdmin){
   return {mission:m.id,team:member,photo}
  }else{
   check(me.admin,403)
+  if(route==='admin-team')return manageTeams(g,d,bell)
   if(route==='admin-short-code'){
    check(g.sessions.some(s=>s.key===token&&s.recovery===true),403)
    const value=normalize(str(d.code,40))

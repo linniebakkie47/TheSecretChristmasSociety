@@ -46,7 +46,7 @@ export function chatRoom(show,state,team){
   if(!body||b.disabled)return
   b.disabled=true
   try{
-   await post('chat',{body})
+   await post('chat',{body,teamId:team.id})
    f.reset();f.querySelector('.error').textContent=''
    await refresh(true)
    const log=document.querySelector('#conversation')

@@ -41,6 +41,38 @@ def string(value, limit, required=True):
     return value.strip()
 
 
+def manage_teams(q, data):
+    name = string(data.get('name'), 80, False)
+    teams = {r[0]:r[1] for r in q('SELECT id,name FROM teams')}
+    fresh = None
+    if name:
+        check(len(teams)<5, 'Er zijn al vijf teams. Gebruik een bestaand team.',409)
+        check(name.lower() not in [n.lower() for n in teams.values()], 'Die teamnaam bestaat al.',409)
+        fresh = q('INSERT INTO teams(name) VALUES(?)',(name,)).lastrowid
+    moves = data.get('moves')
+    check(isinstance(moves,list) and len(moves)<=15 and (name or moves))
+    seen = set()
+    for move in moves:
+        check(isinstance(move,dict))
+        pid = number(move.get('id'))
+        check(pid not in seen)
+        seen.add(pid)
+        old = q('SELECT teamId,confirmed FROM players WHERE id=?',(pid,)).fetchone()
+        check(old and old[0]==move.get('from') and bool(old[1]) is move.get('confirmed'),
+              'De indeling is veranderd. Vernieuw het overzicht.',409)
+        dest = move.get('to')
+        check('to' in move and (dest is None or (dest=='new' and fresh) or number(dest) in teams))
+        if dest=='new':
+            dest = fresh
+        check(dest!=old[0])
+        q('UPDATE teams SET organizerId=NULL WHERE id=? AND organizerId=?',(old[0],pid))
+        q('UPDATE players SET teamId=?,confirmed=? WHERE id=?',(dest,int(dest is not None),pid))
+    check(not q('SELECT teamId FROM players WHERE teamId IS NOT NULL GROUP BY teamId HAVING COUNT(*)>3').fetchone(),
+          'Een team mag maximaal drie spelers hebben, inclusief uitnodigingen.',409)
+    q('INSERT OR IGNORE INTO slots(team) SELECT teamId FROM players WHERE confirmed=1 AND teamId IS NOT NULL GROUP BY teamId HAVING COUNT(*)=3 ORDER BY teamId')
+    return {'ok':True}
+
+
 def number(value):
     check(type(value) is int and 0 < value < 2**53)
     return value
@@ -229,7 +261,7 @@ def api(db, route, data, token, headers):
                     players=players, teams=teams, missions=missions(q,member=member), questions=questions(q),
                     notes=[dict(n) for n in q("SELECT * FROM notes ORDER BY id DESC")], letters=letters(q,uid,member), chat=chat(q,member))
     if route == '/api/repair':
-        check(member and q("SELECT 1 FROM slots WHERE team=?",(member,)).fetchone(),"Bevestig je team.",403)
+        check(member and q("SELECT COUNT(*) FROM players WHERE teamId=? AND confirmed=1",(member,)).fetchone()[0]==3,"Bevestig je team.",403)
         mid = number(data.get("id"))
         star = q("SELECT seal,repaired FROM finale JOIN missions ON mission=id WHERE mission=? AND at<=?",(mid,int(now*1000))).fetchone()
         check(star,"Nog niet beschikbaar.",404)
@@ -255,6 +287,7 @@ def api(db, route, data, token, headers):
         check(letters(q,uid,member,lid=lid), "Deze brief is niet beschikbaar.",404)
         q("INSERT OR IGNORE INTO receipts VALUES(?,?)", (lid,uid))
     elif route == '/api/chat':
+        check(data.get('teamId',member)==member,'Je team is veranderd. Open je teamkamer opnieuw.',409)
         check(member, "Bevestig eerst je plek in een team.",403)
         q("INSERT INTO chat(teamId,alias,body,at) VALUES(?,?,?,?)",
           (member, me["alias"] or me["name"], string(data.get("body"),1000), int(now*1000)))
@@ -285,6 +318,7 @@ def api(db, route, data, token, headers):
             tid = team
         else:
             name = string(data.get("name"), 80)
+            check(q("SELECT COUNT(*) FROM teams").fetchone()[0]<5,"Er zijn al vijf teams. Vraag de beheerder om een plek.",409)
             tid = q("INSERT INTO teams(name,organizerId) VALUES(?,?)", (name,uid)).lastrowid
             q("UPDATE players SET teamId=?,confirmed=1 WHERE id=?", (tid,uid))
         for pid in ids:
@@ -298,7 +332,7 @@ def api(db, route, data, token, headers):
             q("UPDATE players SET confirmed=1 WHERE id=?", (uid,))
             q("INSERT OR IGNORE INTO slots(team) SELECT teamId FROM players WHERE teamId=? AND confirmed=1 GROUP BY teamId HAVING COUNT(*)=3", (team,))
         elif route in ('/api/leave','/api/decline'):
-            check(not ready, "Dit team is al bevestigd.",409)
+            check(not ready and not (member and q("SELECT 1 FROM slots WHERE team=?",(team,)).fetchone()), "Dit team is al bevestigd.",409)
             check(route!='/api/decline' or not member, "Geen open uitnodiging.",409)
             if uid == q("SELECT organizerId FROM teams WHERE id=?", (team,)).fetchone()[0]:
                 q("UPDATE players SET confirmed=0,teamId=NULL WHERE teamId=?", (team,))
@@ -321,6 +355,8 @@ def api(db, route, data, token, headers):
             q("INSERT INTO done VALUES(?,?)", (mid,team))
     else:
         check(me["admin"], "Alleen voor beheer.",403)
+        if route == '/api/admin-team':
+            return manage_teams(q,data)
         if route == '/api/admin':
             return dict(players=[dict(p) for p in q("SELECT id,name,alias,teamId FROM players")],
                         missions=missions(q,True), questions=questions(q),

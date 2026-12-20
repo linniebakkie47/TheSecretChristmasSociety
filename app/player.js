@@ -66,7 +66,7 @@ function teamView(s, team) {
       return `<p class="row">${p.online?avatar(p):''} <strong>${esc(p.alias)}</strong> ${team.confirmed.includes(id) ? 'Akkoord' : 'Nog geen reactie'}</p>`
     }).join('')}
     ${ready ? '' : `${joined ? `<p>${team.members.length<3?'Kies nog één online teamlid.':'Even wachten op de anderen.'}</p>` : '<button data-player-action="confirm">Ik doe mee!</button>'}
-      <button class="secondary" data-player-action="${joined?'leave':'decline'}">${!joined?'Nee, bedankt':team.organizerId===s.me.id?'Teamvoorstel intrekken':'Team verlaten'}</button>${errorBox}`}
+      ${joined&&team.slot?'':`<button class="secondary" data-player-action="${joined?'leave':'decline'}">${!joined?'Nee, bedankt':team.organizerId===s.me.id?'Teamvoorstel intrekken':'Team verlaten'}</button>`}${errorBox}`}
   </section>`
 }
 

@@ -45,3 +45,9 @@ Team vier maakt een ereplek en plakt de stukken aan de achterkant vast. Team vij
 ## Kerstgalerij
 
 Eén teamlid kiest per vrijgegeven missie een foto. Het team controleert de voorvertoning en deelt de foto met alle ingelogde spelers. Een titel is optioneel. Pas na opslag van de foto telt de missie mee en verschijnt de geheime teamopdracht. Wie de foto vergroot ziet de naam van het team en de missie. Kaartstukken en geheime woorden blijven buiten beeld.
+
+## Teams maken en indelen
+
+Via Menu → Beheer → Teams maken en indelen kan de beheerder ook offline spelers direct indelen. Spelers die elkaar uitnodigen blijven zelf bevestigen. Er zijn maximaal vijf teams met elk drie plekken, inclusief openstaande uitnodigingen. Een ruil tussen twee volle teams wordt in één keer opgeslagen. Kies Geen team om een speler vrij te maken.
+
+Een bestaande teamkamer behoudt de berichten, missievoortgang, foto's en toegewezen beloningen bij een wissel. Nieuwe leden kunnen de eerdere berichten lezen. Een team dat tijdelijk minder dan drie bevestigde spelers heeft, kan weer teammissies afronden zodra het compleet is. Persoonlijke lichtsporen blijven bij de speler.

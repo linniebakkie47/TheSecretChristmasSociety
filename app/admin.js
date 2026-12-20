@@ -51,6 +51,7 @@ export async function dashboard(view,s,invite=null,tab='people'){
  <p class="muted">${local?'Lokale testcodes werken alleen op deze computer.':'Deel iedere uitnodiging privé met de juiste speler.'}</p>
  ${players.map(p=>`<hr><div class="row"><strong>${esc(p.name)}<br><small>${esc(p.alias||'Nog geen profiel')}</small></strong>${p.id===s.me.id?'<span>Jij · beheer</span>':`<button class="secondary" data-reset="${p.id}">Nieuwe code</button>`}</div>`).join('')}
  </details>
+ <details id="teamEditor" ${open('teams')}><summary>Teams maken en indelen</summary>${roster(players,s.teams)}</details>
  <details><summary>Teamvoortgang</summary>
  ${s.teams.map(t=>`<h3>${esc(t.name)}</h3><p>${esc(t.members.map(names).join(' · '))}</p><p>${t.confirmed.length}/3 akkoord · ${released.filter(m=>m.done.includes(t.id)).length}/${released.length} missies voltooid</p>
  ${released.map(m=>`<p>${m.done.includes(t.id)?'✓ Klaar':'○ Open'} · ${esc(m.title)}</p>`).join('')}<hr>`).join('')||'<p>Er zijn nog geen trio’s voorgesteld.</p>'}
@@ -116,6 +117,13 @@ export async function dashboard(view,s,invite=null,tab='people'){
   await dashboard(view,s,null,'bell')
  }))
  const add=q('#add')
+ bindRoster(q('#roster'),players,s.teams,run,async()=>{
+  const updated=await api('state')
+  await dashboard(view,updated,null,'teams')
+  q('#teamEditor').scrollIntoView({block:'start'})
+  notify('Teamindeling bewaard.')
+ })
+
  if(add)add.onsubmit=run(add.querySelector('button'),async()=>{
   const name=add.elements.person.value.trim()
   const {code}=await post('add',{name})
@@ -208,4 +216,68 @@ export async function dashboard(view,s,invite=null,tab='people'){
  }
  bindEditor('mission',missions,'data-edit','program')
  bindEditor('letter',letters,'data-letter','letters')
+}
+
+function roster(players,groups){
+ const options=groups.map(t=>[String(t.id),t.name])
+ if(groups.length<5)options.push(['new','＋ Nieuw team'])
+ return `<form id="roster">
+ <p>Je kunt ook offline spelers indelen. Je keuze geldt direct, zonder uitnodiging. Een open uitnodiging telt mee voor de drie plekken.</p>
+ ${groups.length<5?'<label>Nieuw team maken<input name="teamName" maxlength="80" placeholder="Bijvoorbeeld De Sneeuwuilen"></label>':''}
+ <div id="teamCounts" aria-live="polite"></div>
+ <p class="muted">Kies per speler een team. Wil je twee spelers ruilen? Wijzig beide keuzes en bewaar ze samen.</p>
+ ${players.map(p=>{
+  const team=groups.find(t=>t.id===p.teamId)
+  const pending=team&&!team.confirmed.includes(p.id)
+  return `<label class="rosterRow"><span>${esc(p.name)}${p.alias?'<small>'+esc(p.alias)+'</small>':''}${pending?'<small>Uitgenodigd</small>':''}</span>
+   <select data-member="${p.id}"><option value="">Geen team</option>${options.map(([id,n])=>`<option value="${id}" ${String(p.teamId)===id?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`
+ }).join('')}
+ <p class="muted">Teamgesprekken, foto's en missies blijven bij het team. Nieuwe teamleden zien ook eerdere berichten.</p>
+ <p class="error" role="alert"></p><button>Teamindeling bewaren</button></form>`
+}
+
+function bindRoster(form,players,groups,run,refresh){
+ const name=form.elements.teamName
+ const fields=[...form.querySelectorAll('[data-member]')]
+ const error=form.querySelector('.error')
+ const button=form.querySelector('button')
+ const label=id=>id==='new'?name.value.trim()||'Nieuw team':groups.find(t=>t.id===Number(id))?.name||'Geen team'
+ function preview(){
+  const ids=groups.map(t=>String(t.id))
+  const title=name?.value.trim()||''
+  if(name){
+   for(const f of fields)f.querySelector('[value=new]').textContent='＋ '+label('new')
+   if(title||fields.some(f=>f.value==='new'))ids.push('new')
+  }
+  let problem=''
+  form.querySelector('#teamCounts').innerHTML=ids.map(id=>{
+   const count=fields.filter(f=>f.value===id).length
+   if(count>3)problem=label(id)+' heeft te veel spelers. Kies maximaal drie.'
+   return '<p>'+esc(label(id))+' · '+count+'/3</p>'
+  }).join('')
+  if(!title&&ids.includes('new'))problem='Vul bovenaan een naam voor het nieuwe team in.'
+  error.textContent=problem
+  button.disabled=!!problem
+ }
+ form.oninput=preview
+ preview()
+ form.onsubmit=run(button,async()=>{
+  const title=name?.value.trim()||''
+  const lines=title?['Nieuw team · '+title]:[]
+  const moves=[]
+  for(const field of fields){
+   const p=players.find(p=>p.id===Number(field.dataset.member))
+   const from=p.teamId??null,to=field.value==='new'?'new':Number(field.value)||null
+   if(from===to)continue
+   const confirmed=!!groups.find(t=>t.id===from)?.confirmed.includes(p.id)
+   moves.push({id:p.id,from,to,confirmed})
+   lines.push(p.name+' · '+label(from)+' → '+label(to))
+  }
+  if(!lines.length)return notify('Er zijn geen wijzigingen.')
+  if(!confirm(lines.join('\n')+'\n\nDirect toepassen? Nieuwe teamleden kunnen eerdere teamberichten lezen.'))return
+  try{
+   await post('admin-team',{name:title,moves})
+  }catch(e){error.textContent=e.message;return}
+  await refresh()
+ })
 }

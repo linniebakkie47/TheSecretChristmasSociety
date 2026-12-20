@@ -285,6 +285,14 @@ export function explore(root,state,manage,exit){
   open:perform,
   location:()=>current,
   incoming(s){
+   if(s.me.teamId!==state.me.teamId&&!q('#profile')){
+    sheet.close()
+    q('#inviteDialog').close()
+    state=s
+    paint()
+    notify(team?'Je team is nu '+team.name+'.':'Je bent nu zonder team.')
+    return
+   }
    if(q('#notes')){state.notes=s.notes;renderNotes(s)}
    if((q('.openingTask')||q('.gathering'))&&!q('#inviteDialog').open){
     const changed=JSON.stringify([s.teams,s.players])!==JSON.stringify([state.teams,state.players])
