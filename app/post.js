@@ -6,7 +6,7 @@ export function inbox(state,team,joined,action){
  const mail=state.letters.map(m=>`<button class="mailitem ${m.read?'secondary':'unread'}" data-act="mail-${m.id}">
  <img src="images/collectie/${m.read?'open-brief':'uitnodiging'}.png" alt="">
  <span>${esc(m.title)}<small>${m.read?'Gelezen':'Nieuw'} · ${stamp(m.at)}</small></span></button>`).join('')
- return (team?action('people',pending?'Wil je meedoen met '+esc(team.name)+'?':esc(team.name)+' · '+team.confirmed.length+' van 3 akkoord'):'')+
+ return action('book',team?.confirmed.length===3?'✓ Missie 1 · Team compleet':'Missie 1 · Vorm je team')+(team?action('people',pending?'Wil je meedoen met '+esc(team.name)+'?':esc(team.name)+' · '+team.confirmed.length+' van 3 akkoord'):'')+
  (joined?action('team','Naar jullie teamkamer'):'')+mail+
  action('letter','De brief van het genootschap')+
  (team?.confirmed.length===3?state.missions.map(m=>action('book',esc(m.title)+(m.done.includes(team.id)?' · Klaar':''))).join(''):'')+

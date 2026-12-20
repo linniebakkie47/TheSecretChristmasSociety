@@ -1,3 +1,5 @@
+import {elf,helpers} from './elves.js'
+import {openingMission,guestbook,renderNotes} from './guestbook.js'
 import {settings,board} from './bell.js'
 import {starCard,repair} from './northstar.js'
 import {gallery,frameMission} from './gallery.js'
@@ -44,10 +46,10 @@ export function explore(root,state,manage,exit){
   catch{notify('Lichtsporen blijven alleen bewaard zolang de kamer open is.')}
  }
  root.innerHTML=`<section class="world">
-  <div class="scene" role="region" aria-label="Rondkijken met vegen of pijltjestoetsen"><canvas aria-hidden="true"></canvas><div class="veil"></div><div class="objects"></div></div>
+  <div class="scene" role="region" aria-label="Rondkijken met vegen of pijltjestoetsen"><canvas aria-hidden="true"></canvas><div class="veil"></div>${elf(0)}${elf(1)}<div class="objects"></div></div>
   <div class="top"><button class="disc" data-act="menu" aria-label="Menu">☰</button><div><small>Operatie Noordpool</small><h1></h1></div><button class="disc" data-act="sound" aria-label="Geluid aanzetten" aria-pressed="false">♪</button></div>
   <button class="rotate prev" aria-label="Kijk links" data-act="left">‹</button><button class="rotate next" aria-label="Kijk rechts" data-act="right">›</button>
-  <div class="foot"><p class="guide" aria-live="polite"></p><div class="tools"></div></div>
+  <div class="foot"><button id="taskOne" data-act="book"></button><p class="guide" aria-live="polite"></p><div class="tools"></div></div>
  </section>
  <dialog id="sheet" aria-labelledby="sheetTitle"><div class="sheethead"><h2 id="sheetTitle"></h2><button class="secondary" aria-label="Sluiten" data-act="close">×</button></div><div id="inside"></div></dialog>
  <dialog id="inviteDialog" aria-labelledby="guestName"></dialog>`
@@ -57,7 +59,7 @@ export function explore(root,state,manage,exit){
  const postKey='post-v1-'+state.me.id
  let seen=localStorage.getItem(postKey),postMark=''
  const free=p=>p.id!==state.me.id&&canAdd&&!p.teamId
- const tool=(id,image,title)=>`<button data-act="${id}"><img src="${img(image)}" alt="">${title}</button>`
+ const tool=(id,image,title)=>`<button data-act="${id}"><img src="${id==='profile'&&state.me.photo?esc(state.me.photo):img(image)}" alt="">${title}</button>`
  function place(){
   const spots=rooms[current][2].filter(x=>x[2]!=='beheer'||state.me.admin)
   let html=spots.map(([u,v,id,label])=>
@@ -94,6 +96,9 @@ export function explore(root,state,manage,exit){
   lastMail=signal
   postMark=JSON.stringify([team?.id,team?.confirmed.length,team?.confirmed.length===3?state.missions.map(m=>[m.id,m.at]):[]])
   q('.tools').innerHTML=tool('routes','noordster','Kamers')+tool('profile','icoon-profiel','Profiel')+tool('people','icoon-team',pending?'Uitnodiging!':online.length+' online')+tool('post','icoon-berichten','Post')+tool('inventory','icoon-inventaris',found.size+'/3 sporen')
+  const first=q('#taskOne')
+  first.hidden=team?.confirmed.length===3||current!=='hal'
+  first.textContent='Missie 1 · Vorm je team · '+(team?.confirmed.length||1)+'/3 ›'
   unread=!!mail.length||!!team&&postMark!==seen
   const postButton=q('.tools [data-act=post]')
   postButton.classList.toggle('new',unread)
@@ -138,6 +143,17 @@ export function explore(root,state,manage,exit){
    soundtrack(sound);notify(sound?'Kerstmuziek aan':'Kerstmuziek uit')
   }
   if(sound)chime(id==='post'||id==='sound'&&unread)
+  if(id.startsWith('elf-')){
+   const name=helpers[Number(id.slice(4))]
+   const [hint,route,label]=!state.me.alias?['Ik heb mijn naam ooit op mijn muts geborduurd. Achterstevoren. Hoe mogen we jou noemen?','profile','Mijn dossier']:
+    team&&!joined?['Er kraakt een envelop in mijn zak. Iemand wil jou in het team!','people','Bekijk de uitnodiging']:
+    team?.confirmed.length!==3?['Ik heb mijn teamgenoten opgespoord met een spoor van koekkruimels. Het gastenboek is een stuk sneller!','people','Vind je medeplichtigen']:
+    unread?['Mijn belletje rinkelt. Volgens mij ligt er post voor jou klaar!','post','Open de brievenbus']:
+    name==='Pip'&&found.size<3?['Ik zag een lichtje tussen de boeken. Heb jij alle drie de lichtsporen al gevonden?','inventory','Bekijk de lichtsporen']:
+    ['Zullen we kijken wat de andere speurders hebben uitgespookt?','board','Activiteitenbord']
+   show('Kerstelf '+name,'<p class="story">'+hint+'</p>'+action(route,label))
+   return
+  }
   if(id==='bell')return settings(show,state)
   if(id==='board')return board(show,state)
   if(id.startsWith('notice-')){
@@ -182,15 +198,16 @@ export function explore(root,state,manage,exit){
     paint()
     break
    case 'chat':if(joined)chatRoom(show,state,team);else perform('board');break
-   case 'menu':show('Het genootschap',action('board','Activiteitenbord')+action('bell','🔔 Kerstbel en installatie')+action('intro','▷ Introfilm · 1 minuut')+action('routes','Alle kamers')+action('gallery','De kerstgalerij')+(joined?action('team','Teamkamer · '+esc(team.name)):'')+action('people','Spelers en mijn team')+action('profile','Mijn dossier')+action('book','Missies')+(state.me.admin?action('control','Beheer'):'')+action('exit','Uitloggen'));break
+   case 'menu':show('Het genootschap',action('board','Activiteitenbord')+action('bell','🔔 Kerstbel en installatie')+action('intro','▷ Introfilm · 1 minuut')+action('routes','Alle kamers')+action('gallery','De kerstgalerij')+(joined?action('team','Teamkamer · '+esc(team.name)):'')+action('people','Gastenboek en mijn team')+action('profile','Mijn dossier')+action('book','Missies')+(state.me.admin?action('control','Beheer'):'')+action('exit','Uitloggen'));break
    case 'exit':exit();break
    case 'control':if(state.me.admin)manage();break
    case 'routes':show('Kies een kamer',action('gallery','✦ De kerstgalerij')+list()+'<h3>In deze kamer</h3>'+rooms[current][2].filter(x=>x[3]&&!rooms[x[2]]).map(x=>action(x[2],x[3])).join(''));break
    case 'profile':show('Mijn dossier',profile(state.me,state.questions));break
-   case 'people':show('Gastenboek',(team?teamView(state,team):'')+(joined?action('team','Teamkamer · '+esc(team.name)):'')+room(state,team,rooms)+action('salon','Ga naar de salon'));break
+   case 'greetings':guestbook(show,state);break
+   case 'people':show('Gastenboek',action('greetings','✎ Lees en schrijf kerstgroeten · '+(state.notes?.length||0))+(team?teamView(state,team):'')+(joined?action('team','Teamkamer · '+esc(team.name)):'')+room(state,team,rooms)+action('salon','Ga naar de salon'));break
    case 'letter':sealed(show,'Het genootschap',()=>perform('welcome'));break
    case 'welcome':show('Een brief voor jou',picture('open-brief')+`<div class="story">Beste ${esc(state.me.alias||state.me.name)},<br><br>De Noordster is in drie stukken gebroken. De oude legende zegt dat ze pas weer straalt als vijf teams iets voor elkaar doen. Aan één feesttafel brengen we de stukken weer samen.<br><br>Zoek twee medeplichtigen in de kamers. Het open boek in de bibliotheek vertelt jullie wat er op het programma staat.<br><br>Volg de lichtsporen bij de boom, de boeken en de wandkaart. De schatkist wacht.</div>`+action('salon','Naar de salon'));break
-   case 'book':show('Het missieboek',team?.confirmed.length===3?missions(state.missions,team):picture('icoon-slot')+'<p>Het boek gaat open als drie spelers hun team hebben bevestigd.</p>'+action('people','Vind je teamgenoten'));break
+   case 'book':show('Het missieboek',openingMission(state,team)+(team?.confirmed.length===3?missions(state.missions,team):''));break
    case 'map':show('De geheime kaart',picture('kaart')+'<p>Volg de gouden ster. De eindbestemming blijft nog geheim.</p>'+list());break
    case 'scope':show('Door de telescoop',picture('overwinning')+'<p>De Noordster wijst naar een kaart aan de muur. Zoek rechts van de telescoop.</p>');break
    case 'star':found.add(current);{try{localStorage.setItem(key,JSON.stringify([...found]))}catch{notify('Je lichtsporen konden niet worden bewaard.')}}paint();guide(found.size===3?'Alle lichtsporen gevonden! Ga naar de schatkamer.':'Lichtspoor gevonden! '+found.size+' van 3 in je tas.');break
@@ -219,6 +236,14 @@ export function explore(root,state,manage,exit){
   open:perform,
   location:()=>current,
   incoming(s){
+   if(q('#notes')){state.notes=s.notes;renderNotes(s)}
+   if((q('.openingTask')||q('.gathering'))&&!q('#inviteDialog').open){
+    const changed=JSON.stringify([s.teams,s.players])!==JSON.stringify([state.teams,state.players])
+    if(changed){
+     const view=q('.openingTask')?'book':'people',scroll=sheet.scrollTop
+     state=s;paint();perform(view);sheet.scrollTop=scroll
+    }
+   }
    if(q('#bulletin')&&state.activities?.[0]?.id!==s.activities?.[0]?.id){
     state=s
     board(show,state)

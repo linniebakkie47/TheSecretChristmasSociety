@@ -19,7 +19,7 @@ APP = ROOT / "app"
 DB = ROOT / "private" / "society.sqlite"
 FIRST = ROOT / "beheer-code.txt"
 attempts = deque()
-DEFAULT_QUESTIONS = ["Jouw kerstblunder", "Welk kerstnummer zing jij luidkeels mee?",
+DEFAULT_QUESTIONS = ["Wat is je favoriete kerstmoment?", "Welk kerstnummer zing jij luidkeels mee?",
                      "Welke lekkernij red jij als eerste uit de sneeuw?"]
 
 
@@ -75,11 +75,13 @@ def init():
         CREATE TABLE IF NOT EXISTS receipts(letter INTEGER, player INTEGER, PRIMARY KEY(letter,player));
         CREATE TABLE IF NOT EXISTS slots(slot INTEGER PRIMARY KEY, team INTEGER UNIQUE);
         CREATE TABLE IF NOT EXISTS prizes(mission INTEGER, slot INTEGER, body TEXT, PRIMARY KEY(mission,slot));
+        CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY AUTOINCREMENT, author INTEGER, alias TEXT, body TEXT, at INTEGER);
         CREATE TABLE IF NOT EXISTS chat(id INTEGER PRIMARY KEY, teamId INTEGER, alias TEXT, body TEXT, at INTEGER);
         """)
         db.execute("BEGIN IMMEDIATE")
         db.execute("INSERT OR IGNORE INTO slots(team) SELECT teamId FROM players WHERE confirmed=1 AND teamId IS NOT NULL GROUP BY teamId HAVING COUNT(*)=3 ORDER BY teamId")
         db.executemany("INSERT OR IGNORE INTO questions VALUES(?,?)", enumerate(DEFAULT_QUESTIONS))
+        db.execute("UPDATE questions SET label=? WHERE id=0 AND label='Jouw kerstblunder'", (DEFAULT_QUESTIONS[0],))
         if "room" not in {r[1] for r in db.execute("PRAGMA table_info(presence)")}:
             db.execute("ALTER TABLE presence ADD COLUMN room TEXT DEFAULT 'salon'")
         if "organizerId" not in {r[1] for r in db.execute("PRAGMA table_info(teams)")}:
@@ -223,7 +225,7 @@ def api(db, route, data, token, headers):
             teams.append(dict(t, slot=slot[0] if slot else None, members=[p[0] for p in group], confirmed=[p[0] for p in group if p[1]]))
         return dict(me=dict(me, answers=json.loads(me["answers"]), admin=bool(me["admin"])),
                     players=players, teams=teams, missions=missions(q,member=member), questions=questions(q),
-                    letters=letters(q,uid,member), chat=chat(q,member))
+                    notes=[dict(n) for n in q("SELECT * FROM notes ORDER BY id DESC")], letters=letters(q,uid,member), chat=chat(q,member))
     if route == '/api/repair':
         check(member and q("SELECT 1 FROM slots WHERE team=?",(member,)).fetchone(),"Bevestig je team.",403)
         mid = number(data.get("id"))
@@ -236,7 +238,11 @@ def api(db, route, data, token, headers):
         pic = q("SELECT photo FROM paintings p JOIN missions m ON m.id=p.mission WHERE p.mission=? AND p.team=? AND m.at<=?", (number(data.get("id")),number(data.get("team")),int(now*1000))).fetchone()
         check(pic,"Schilderij niet gevonden.",404)
         return {"photo":pic[0]}
-    if route == '/api/read':
+    if route == '/api/guestbook':
+        q("INSERT INTO notes(author,alias,body,at) VALUES(?,?,?,?)",(uid,me['alias'] or me['name'],string(data.get("body"),400),int(now*1000)))
+    elif route == '/api/remove-note':
+        check(q("DELETE FROM notes WHERE id=? AND (author=? OR ?)",(number(data.get('id')),uid,me['admin'])).rowcount,"Je kunt alleen eigen groeten verwijderen.",403)
+    elif route == '/api/read':
         lid = number(data.get("id"))
         check(letters(q,uid,member,lid=lid), "Deze brief is niet beschikbaar.",404)
         q("INSERT OR IGNORE INTO receipts VALUES(?,?)", (lid,uid))

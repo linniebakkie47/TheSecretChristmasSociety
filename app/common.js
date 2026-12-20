@@ -8,8 +8,8 @@ const root=document.querySelector('#app')
 let manage=false, previous='', generation=0
 export const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 export async function api(path,data){
- const r=await fetch('/api/'+path,data===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
- const res=await r.json()
+ const r=await fetch('/api/'+path,data===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout?.(25000)})
+ const res=await r.json().catch(()=>{throw Object.assign(Error('De server reageert niet goed. Probeer het opnieuw.'),{status:r.status})})
  if(!r.ok)throw Object.assign(new Error(res.error||'Probeer opnieuw.'),{status:r.status})
  return res
 }
@@ -19,7 +19,7 @@ export function notify(msg){
  const el=document.querySelector('#status')
  el.textContent=msg;clearTimeout(timer);timer=setTimeout(()=>el.textContent='',5500)
 }
-let world
+let world,firstVisit=false
 let destination=new URLSearchParams(location.search).get('open')
 if(destination)history.replaceState(null,'','/')
 async function follow(){
@@ -55,7 +55,7 @@ function game(s,quiet){
 }
 function login(){
  clearWorld()
- manage=false;previous=''
+ firstVisit=false;manage=false;previous=''
  root.innerHTML=`<header class="hero"><img src="images/collectie/noordster.png" alt=""><h1>The Secret<br>Christmas Society</h1><div class="kicker">✦ &nbsp; Operatie Noordpool &nbsp; ✦</div></header>
  <form class="card login"><h2>Jouw uitnodiging</h2><p>Er zijn 15 verdachten en plek voor 5 teams. Zoek de twee medeplichtigen die jouw verhaal geloven.</p><label>Persoonlijke code<input required maxlength="100" name="code" autocomplete="one-time-code" spellcheck="false" autocapitalize="none" placeholder="Jouw code"></label><p class="error" role="alert"></p><button>Open mijn dossier</button></form><button class="secondary" id="watchIntro">▷ Bekijk de introfilm · 1 minuut</button><section class="card">${installHelp()}</section>`
  bindInstall()
@@ -87,15 +87,25 @@ export async function refresh(quiet=false){
   previous=hash
   manage=manage&&s.me.admin
   if(!manage){
+   const entering=!world
    game(s,quiet)
-   if(opening){
+   const complete=s.me.alias&&s.me.answers?.length===3&&s.me.answers.every(a=>a.trim())
+   if(entering&&!complete&&!firstVisit){
+    firstVisit=true
+    world.open('profile')
+    return
+   }
+   if(opening&&complete){
     opening=false
     const flag='intro-v1-'+s.me.id
     let seen=false
     try{seen=!!localStorage.getItem(flag)}catch{}
     const remember=()=>{
      try{localStorage.setItem(flag,'1')}catch{}
-     if(!destination&&!s.subscribed&&world&&!root.querySelector('dialog[open]'))world.open('bell')
+     if(!destination&&world&&!root.querySelector('dialog[open]')){
+      if(!s.teams.find(t=>t.id===s.me.teamId)?.slot)world.open('book')
+      else if(!s.subscribed)world.open('bell')
+     }
     }
     if(previewed)remember()
     else if(!seen)playIntro(remember)

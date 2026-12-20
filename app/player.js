@@ -1,13 +1,6 @@
 import {starCard} from './northstar.js'
 import {post, refresh, esc, notify} from './common.js'
 
-const blunders = [
-  'Ik heb de kerstboom water gegeven. Hij is van plastic.',
-  'Ik verstopte de cadeaus zo goed dat we ze met Pasen vonden.',
-  'Ik zong de tweede stem. Er was geen tweede stem.',
-  'Ik heb de gourmetplaat ingepakt en het cadeau op tafel aangesloten.'
-]
-
 function avatar(p) {
   return p.photo ? `<img class="avatar" alt="" src="${esc(p.photo)}">` :
     '<span class="avatar" aria-hidden="true">🎄</span>'
@@ -18,20 +11,20 @@ const errorBox = '<p class="error" role="alert"></p>'
 function profile(me,questions) {
   const [story = '', song = '', snack = ''] = me.answers || []
   return `<form class="player-form card" id="profile">
-    <h2>Jouw geheime identiteit</h2>
-    <p>Andere spelers zien je schuilnaam, foto en je antwoord op de eerste vraag. Verzin gerust iets!</p>
-    <label>Schuilnaam<input name="alias" required minlength="2" maxlength="24" placeholder="Baron Von Kerstkrans" value="${esc(me.alias || '')}"></label>
-    <div id="portrait">${avatar(me)}</div>
-    <label>Maak of kies een foto (optioneel)<input type="file" name="photo" accept="image/*"></label>
-    <button class="secondary" type="button" id="no-photo">Gebruik de kerstboom</button>
-    <label ${questions[0]==='Jouw kerstblunder'?'':'hidden'}>Kies een blunder<select id="stories">
-      <option value="">Ik schrijf er zelf een</option>
-      ${blunders.map(b => `<option>${esc(b)}</option>`).join('')}
-    </select></label>
-    <label>${esc(questions[0])}<textarea name="story" rows="3" maxlength="160" required>${esc(story)}</textarea></label>
-    <label>${esc(questions[1])}<input name="song" required maxlength="60" value="${esc(song)}"></label>
-    <label>${esc(questions[2])}<input name="snack" required maxlength="60" value="${esc(snack)}"></label>
-    ${errorBox}<button>Bewaar mijn profiel</button>
+    <div class="kicker">✦ Lid van het genootschap ✦</div>
+    <div class="portraitRow">
+      <div id="cameoPhoto">${avatar(me)}</div>
+      <div><label class="choosePhoto">Kies een foto<input type="file" name="photo" accept="image/*"></label>
+      <button type="button" id="no-photo">Gebruik de kerstboom</button></div>
+    </div>
+    <p class="muted" id="photoState" role="status">${me.photo?'Je huidige foto blijft bewaard.':'Een foto is optioneel.'}</p>
+    <label>Je schuilnaam<input name="alias" required minlength="2" maxlength="60" placeholder="Bijvoorbeeld Baron van de Kerstkrans" value="${esc(me.alias || '')}"></label>
+    <label>${esc(questions[0])}<textarea name="story" rows="3" maxlength="300" required ${questions[0]==='Wat is je favoriete kerstmoment?'?'placeholder="Als iedereen nog in pyjama aan het kerstontbijt zit…"':''}>${esc(story)}</textarea></label>
+    <p class="muted">Andere spelers zien je schuilnaam, portret en dit antwoord.</p>
+    <h3>Alleen voor jou</h3>
+    <label>${esc(questions[1])}<input name="song" required maxlength="160" value="${esc(song)}"></label>
+    <label>${esc(questions[2])}<input name="snack" required maxlength="160" value="${esc(snack)}"></label>
+    <div class="saveDossier">${errorBox}<button type="submit">Bewaar mijn profiel</button></div>
   </form>`
 }
 
@@ -88,19 +81,45 @@ function missions(list, team) {
       ${m.finale&&!m.repaired?'':m.done.includes(team.id) ? `<strong>Voltooid door jullie team</strong><button class="secondary" data-act="gallery">Bekijk de kerstgalerij</button>${m.reward?`<article class="story opened"><b>✦ Alleen voor jullie team</b>\n${esc(m.reward)}</article>`:''}` :
         `<button data-act="frame-${m.id}">📷 Foto maken en afronden</button>${errorBox}`}
     </section>`
-  }).join('') : '<p class="card">De eerste missie is nog geheim. Kom later terug!</p>'}`
+  }).join('') : '<p class="card">De volgende missie is nog geheim. Houd je post in de gaten!</p>'}`
+}
+
+// Sommige mobiele browsers voegen bij JPEG-export opnieuw een EXIF-segment toe.
+export function cleanJPEG(url){
+ const prefix='data:image/jpeg;base64,'
+ if(!url.startsWith(prefix))throw Error('JPEG')
+ const bytes=atob(url.slice(prefix.length))
+ let out=bytes.slice(0,2),i=2
+ while(i+4<=bytes.length&&bytes.charCodeAt(i)===255){
+  const marker=bytes.charCodeAt(i+1)
+  if(marker===218||marker===217)break
+  const size=bytes.charCodeAt(i+2)*256+bytes.charCodeAt(i+3)
+  if(size<2||i+2+size>bytes.length)throw Error('JPEG')
+  if(marker!==225&&marker!==254)out+=bytes.slice(i,i+2+size)
+  i+=2+size
+ }
+ return prefix+btoa(out+bytes.slice(i))
 }
 
 async function compress(file) {
-  const img = await createImageBitmap(file)
+  const img = new Image()
+  const url=URL.createObjectURL(file)
   try {
+    img.src=url
+    await img.decode()
     const canvas = document.createElement('canvas')
-    const side = Math.min(img.width, img.height)
-    canvas.width = canvas.height = Math.min(side, 480)
-    canvas.getContext('2d').drawImage(img, (img.width-side)/2, (img.height-side)/2,
-      side, side, 0, 0, canvas.width, canvas.height)
-    return canvas.toDataURL('image/jpeg', 0.8)
-  } finally { img.close() }
+    const side = Math.min(img.naturalWidth, img.naturalHeight)
+    for(const [width,quality] of [[420,.82],[360,.72],[288,.65],[192,.6]]){
+      canvas.width = canvas.height = Math.min(side,width)
+      const context=canvas.getContext('2d')
+      context.fillStyle='#153729'
+      context.fillRect(0,0,canvas.width,canvas.height)
+      context.drawImage(img,(img.naturalWidth-side)/2,(img.naturalHeight-side)/2,side,side,0,0,canvas.width,canvas.height)
+      const jpg=cleanJPEG(canvas.toDataURL('image/jpeg',quality))
+      if(jpg.length<160000)return jpg
+    }
+    throw Error('size')
+  } finally { URL.revokeObjectURL(url) }
 }
 
 async function submit(button, error, action, data) {
@@ -121,11 +140,13 @@ export function bindPlayer(s) {
   const fields = form.elements
   let photo = s.me.photo || ''
   const error = form.querySelector('.error')
-  const save = form.querySelector('button:not([type])')
+  const save = form.querySelector('[type=submit]')
   const reset = form.querySelector('#no-photo')
+  const status=form.querySelector('#photoState')
   function preview(value) {
     photo = value
-    form.querySelector('#portrait').innerHTML = avatar({photo})
+    form.querySelector('#cameoPhoto').innerHTML = avatar({photo})
+    status.textContent=value?'Je foto staat klaar. Bewaar je profiel om hem te gebruiken.':'De kerstboom wordt je portret.'
   }
   reset.onclick = () => {
     fields.photo.value = ''
@@ -137,25 +158,39 @@ export function bindPlayer(s) {
     if (!file) return
     save.disabled = reset.disabled = fields.photo.disabled = true
     error.textContent = ''
+    status.textContent='Je foto wordt passend gemaakt…'
     try {
       preview(await compress(file))
     } catch {
       fields.photo.value = ''
-      error.textContent = 'Deze foto kon niet worden geopend. Kies een andere foto of gebruik de kerstboom.'
+      status.textContent = 'Deze foto kon niet worden geopend. Kies een andere foto of gebruik de kerstboom.'
     } finally { save.disabled = reset.disabled = fields.photo.disabled = false }
   }
-  fields.stories.onchange = () => {
-    fields.story.value = fields.stories.value
-    fields.story.focus()
-  }
-  form.onsubmit = e => {
+  form.onsubmit = async e => {
     e.preventDefault()
+    if(save.disabled)return
+    const alias=fields.alias.value.trim()
     const answers = [fields.story, fields.song, fields.snack].map(f => f.value.trim())
-    if (answers.includes('')) {
-      error.textContent = 'Vul alle kerstvragen in.'
+    if(alias.length<2||answers.includes('')){
+      error.textContent=alias.length<2?'Vul minstens twee tekens in voor je schuilnaam.':'Vul alle drie de antwoorden in.'
       return
     }
-    submit(save, error, 'profile', {alias:fields.alias.value.trim(), photo, answers,questions:s.questions})
+    error.textContent=''
+    save.textContent='Bezig met bewaren…'
+    const controls=[...form.elements]
+    controls.forEach(c=>c.disabled=true)
+    try{
+      await post('profile',{alias,photo,answers,questions:s.questions})
+      Object.assign(s.me,{alias,photo,answers})
+      form.closest('dialog').close()
+      notify('Je dossier is bewaard.')
+      await refresh()
+    }catch(err){
+      error.textContent=err.message||'Bewaren lukt nu niet. Probeer het opnieuw.'
+    }finally{
+      controls.forEach(c=>c.disabled=false)
+      save.textContent='Bewaar mijn profiel'
+    }
   }
   }
 

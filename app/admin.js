@@ -45,7 +45,7 @@ export async function dashboard(view,s,invite=null,tab='people'){
  <details ${open('people')}><summary>Spelers en codes</summary>
  ${invite?`<div class="invite"><h3>Code voor ${esc(invite.name)}</h3><code>${esc(invite.code)}</code>
  <p>Bewaar deze code nu. Hij wordt maar één keer getoond.</p>
- <textarea readonly aria-label="Uitnodiging">Beste ${esc(invite.name)}, je wordt verdacht van een kerstblunder. Meld je bij The Secret Christmas Society met je persoonlijke code ${esc(invite.code)}. Houd deze geheim. ${local?'Deze testcode werkt alleen op deze computer.':'Open https://bakkie.space/ in Safari of Chrome. Volg de installatiehulp en zet de kerstbel aan.'}</textarea>
+ <textarea readonly aria-label="Uitnodiging">Beste ${esc(invite.name)}, je bent uitgenodigd voor Operatie Noordpool. Meld je bij The Secret Christmas Society met je persoonlijke code ${esc(invite.code)}. Houd deze geheim. ${local?'Deze testcode werkt alleen op deze computer.':'Open https://bakkie.space/ in Safari of Chrome. Volg de installatiehulp en zet de kerstbel aan.'}</textarea>
  <button id="copy">Kopieer uitnodiging</button>${navigator.share?'<button id="share" class="secondary">Delen via…</button>':''}</div>`:''}
  ${players.length<15?`<form id="add"><label>Naam nieuwe speler<input name="person" required maxlength="80" autocomplete="off"></label><button>Voeg toe en maak code</button></form>`:''}
  <p class="muted">${local?'Lokale testcodes werken alleen op deze computer.':'Deel iedere uitnodiging privé met de juiste speler.'}</p>

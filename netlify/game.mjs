@@ -16,7 +16,7 @@ export function play(g,route,d,token,headers,isAdmin){
  const now=Date.now()
  if(!g.players){
   Object.assign(g,{players:[player(1,'Beheer',null)],sessions:[],tabs:[],teams:[],serial:0,
-   missions:[],letters:[],chat:[],questions:['Jouw kerstblunder','Welk kerstnummer zing jij luidkeels mee?','Welke lekkernij red jij als eerste uit de sneeuw?']})
+   missions:[],letters:[],chat:[],questions:['Wat is je favoriete kerstmoment?','Welk kerstnummer zing jij luidkeels mee?','Welke lekkernij red jij als eerste uit de sneeuw?']})
  }
  const {players,teams,questions,letters,missions,chat}=g
  g.sessions=g.sessions.filter(s=>s.until>now)
@@ -71,7 +71,7 @@ export function play(g,route,d,token,headers,isAdmin){
  const program=()=>missions.slice().sort((a,b)=>a.at-b.at)
  if(route==='state'||route==='pulse'){
   const {code,...self}=me
-  return {activities:feed(g,uid),pushKey:bell.keys.publicKey,subscribed:bell.devices.some(d=>d.token===token),me:self,questions,teams,letters:mail(false),chat:chat.filter(m=>m.teamId===member),
+  return {notes:g.notes||[],activities:feed(g,uid),pushKey:bell.keys.publicKey,subscribed:bell.devices.some(d=>d.token===token),me:self,questions,teams,letters:mail(false),chat:chat.filter(m=>m.teamId===member),
    players:players.map(p=>{
     const row={id:p.id,alias:p.alias||p.name,online:p.id===uid||online.has(p.id)}
     if(row.online)Object.assign(row,{room:online.get(p.id)||'hal',photo:p.photo,teamId:p.teamId,blunder:p.answers[0]||''})
@@ -81,7 +81,16 @@ export function play(g,route,d,token,headers,isAdmin){
     return m
    })}
  }
- if(route==='read'){
+ if(route==='guestbook'){
+  const body=str(d.body,400)
+  g.notes??=[]
+  g.noteSeq=(g.noteSeq||0)+1
+  g.notes.unshift({id:g.noteSeq,author:uid,alias:me.alias||me.name,body,at:now})
+ }else if(route==='remove-note'){
+  const note=g.notes?.find(n=>n.id===d.id)
+  check(note&&(me.admin||note.author===uid),403,'Je kunt alleen eigen groeten verwijderen.')
+  g.notes=g.notes.filter(n=>n!==note)
+ }else if(route==='read'){
   const l=letters.find(l=>l.id===d.id&&visible(l))
   check(l,404)
   if(!l.read.includes(uid))l.read.push(uid)
@@ -91,12 +100,14 @@ export function play(g,route,d,token,headers,isAdmin){
   chat.push({id:chat.length+1,alias:me.alias||me.name,teamId:member,body:str(d.body,1000),at:now})
  }else if(route==='profile'){
   check(!d.questions||JSON.stringify(d.questions)===JSON.stringify(questions),409,'Vragen gewijzigd. Open je profiel opnieuw.')
-  check(Array.isArray(d.answers)&&d.answers.length===3)
+  check(typeof d.alias==='string'&&d.alias.trim().length>=2&&d.alias.trim().length<=60,400,'Kies een schuilnaam van 2 tot 60 tekens.')
+  check(Array.isArray(d.answers)&&d.answers.length===3&&d.answers.every(a=>typeof a==='string'&&a.trim()&&a.length<=1000),400,'Vul alle drie de antwoorden in.')
+  check(!d.photo||typeof d.photo==='string'&&d.photo.length<=280000,413,'Je foto is nog te groot. Probeer een andere foto.')
   const photo=str(d.photo||'',280000,true)
   if(photo){
-   check(/^data:image\/jpeg;base64,\/[\w+/=]+$/.test(photo))
+   check(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(photo),400,'Kies opnieuw een foto of gebruik de kerstboom.')
    const raw=Buffer.from(photo.split(',')[1],'base64')
-   check(raw.subarray(0,3).toString('hex')==='ffd8ff'&&raw.subarray(-2).toString('hex')==='ffd9'&&!raw.includes('Exif'))
+   check(raw.subarray(0,3).toString('hex')==='ffd8ff'&&raw.subarray(-2).toString('hex')==='ffd9'&&!raw.includes('Exif\0\0'),400,'Kies je foto opnieuw zodat we de locatiegegevens kunnen verwijderen.')
   }
   Object.assign(me,{alias:str(d.alias,60),photo,answers:d.answers.map(x=>str(x,1000))})
  }else if(route==='team'){

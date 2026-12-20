@@ -106,3 +106,30 @@ main:has(.world){width:100%;padding:0}
 .installGuide ol{padding-left:1.3rem}
 #app .installGuide details{padding:10px;margin:6px 0}
 #bellStatus{color:#ffe1a0}
+.tools [data-act=profile] img{object-fit:cover;border-radius:50%;border:2px solid #e6be75}
+.world #taskOne{margin:0 auto 6px;padding:8px 14px;border:2px ridge #d1a256;border-radius:24px;color:#ffe4ae;background:linear-gradient(#852e42,#511429);font:bold 1rem Georgia;box-shadow:0 4px 12px #0007}
+.world #taskOne:not([hidden])+.guide{display:none}
+.openingTask .kicker{margin:6px auto 12px}
+#notes article{padding:16px;margin:12px auto;color:#392010;background:linear-gradient(120deg,#ffedc5,#deb778);border:3px ridge #af8440;border-radius:5px}
+#notes small{display:block;color:#734522;margin:4px 0 10px}
+#notes p{white-space:pre-wrap;overflow-wrap:anywhere}
+#notes button{margin:0;font-size:.85rem;min-height:44px}
+.scene .walker{position:absolute;background:transparent;border:0;box-shadow:none;padding:0;width:clamp(50px,8.5dvh,88px);transform:translate(-50%,-50%);animation:patrol 6s ease-in-out infinite;touch-action:none}
+.walker svg{display:block;width:100%;filter:drop-shadow(0 3px 2px #15090099);overflow:visible;animation:turnElf 6s linear infinite}
+.walker[data-act="elf-1"],.walker[data-act="elf-1"] svg{animation-delay:-3.4s}
+.walker .elfLeg{transform-origin:37px 78px;animation:stride .64s ease-in-out infinite alternate}
+.walker .rear{animation-delay:-.64s;filter:brightness(.7)}
+.walker .elfCoat{animation:hop .64s ease-in-out infinite}
+.walker .elfArm{transform-origin:30px 63px;animation:stride .64s ease-in-out infinite alternate}
+.walker .elfCap{transform-origin:41px 32px;animation:swayCap .64s ease-in-out infinite alternate}
+.walker .elfLamp{transform-origin:67px 62px;animation:swayCap .72s ease-in-out infinite alternate-reverse}
+@keyframes patrol{0%,100%{translate:-2.3dvh 1dvh}50%{translate:2.3dvh -1dvh}}
+@keyframes turnElf{0%,48%,100%{scale:1 1}50%,98%{scale:-1 1}}
+@keyframes stride{0%{rotate:-25deg}100%{rotate:29deg}}
+@keyframes swayCap{to{rotate:9deg}}
+@keyframes hop{50%{translate:0 -2px}}
+body:has(dialog[open]) .walker,body:has(dialog[open]) .walker *, .walker:is(:focus-visible,:active), .walker:is(:focus-visible,:active) *{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.scene .walker,.scene .walker *{animation:none}}
+
+.objects{pointer-events:none}
+.objects button{pointer-events:auto}

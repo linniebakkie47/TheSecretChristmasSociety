@@ -166,6 +166,19 @@ def play(base, code):
     guest.call('repair',{'id':two['id'],'seal':two['seal']},reject=404)
     # Single pixel JPEG, never a player upload.
     photo = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAAP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AP//Z'
+    guest.call('profile',dict(profile,photo=photo,questions=updated))
+    assert guest.state()['me']['photo']==photo
+    guest.call('guestbook',{'body':'Prettige feestdagen!'})
+    greeting=outsider.state()['notes'][0]
+    assert greeting['body']=='Prettige feestdagen!' and greeting['alias']=='Ster 1'
+    outsider.call('remove-note',{'id':greeting['id']},reject=403)
+    Player(base).call('guestbook',{'body':'Test'},reject=401)
+    guest.call('remove-note',{'id':greeting['id']})
+    guest.call('guestbook',{'body':'Kerstgroet'})
+    admin.call('remove-note',{'id':admin.state()['notes'][0]['id']})
+    assert not outsider.state()['notes']
+    guest.call('guestbook',{'body':'Blijvende groet'})
+    print('Profielfoto, gastenboek, zichtbaarheid en verwijderrechten gecontroleerd')
     item = {'id':one['id'],'photo':photo,'caption':'Winterlicht'}
     guest.call('done', {'id':one['id']},reject=True)
     guest.call('done', dict(item,photo='ongeldig'),reject=True)
@@ -264,6 +277,7 @@ def run():
             guest.call('login', {'code': code})
             state = guest.state()
             assert state['missions'][1]['repaired']
+            assert state['me']['photo'].startswith('data:image/jpeg;') and state['notes'][0]['body']=='Blijvende groet'
             assert state['questions'] == questions
             assert guest.call('painting',{'id':state['missions'][0]['id'],'team':state['me']['teamId']})['photo'].startswith('data:image/jpeg;')
             assert state['chat'][-1]['body'] == 'Overleg met mijn trio'

@@ -62,3 +62,15 @@ hr{border:0;border-bottom:1px solid #c5a36855}
 dialog{background:var(--smaragd);color:var(--champagne);border:var(--kader);border-radius:12px;width:min(92%,390px);padding:20px;max-height:90dvh}
 dialog::backdrop{background:#000b;backdrop-filter:blur(4px)}
 .practice{max-width:440px;margin:18px auto}
+
+#inside #profile{margin:0;padding:16px;background:linear-gradient(155deg,#1d4235,#0b221d 70%);border:1px solid #cba564}
+#profile .portraitRow{display:flex;align-items:center;justify-content:center;gap:18px;margin:18px 0 10px}
+#cameoPhoto .avatar{width:88px;height:88px;border:5px double #deb86c;box-shadow:0 6px 16px #0006;background:#102820}
+#profile .choosePhoto{position:relative;overflow:hidden;padding:12px 8px;border:1px solid #caa466;border-radius:8px;color:#ffe1a0;text-align:center;margin:0}
+#profile .choosePhoto:focus-within{outline:2px solid #fff}
+#profile input[type=file]{position:absolute;inset:0;opacity:0;height:100%;margin:0;cursor:pointer}
+#profile #no-photo{margin:0;background:none;border:0;text-decoration:underline;color:#f5dcad;font: .9rem system-ui;padding:4px}
+#profile h3{border-top:1px solid #cda45e66;margin-top:18px;padding-top:16px;color:#ffe1a0}
+#profile .saveDossier{position:sticky;bottom:0;background:#0b221d;padding:4px 0}
+#profile .saveDossier>*{margin:4px 0}
+#profile .muted{line-height:1.45}
