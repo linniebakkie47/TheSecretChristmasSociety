@@ -32,9 +32,20 @@ navigator.serviceWorker?.addEventListener('message',async e=>{
  if(!e.data?.action)return
  destination=e.data.action
  if(manage){notify('Je hebt nieuws. Ga terug naar het spel om het te bekijken.');return}
- if(world){await refresh(true);follow()}
+ if(world){
+  if(document.querySelector('dialog[open]')){
+   notify('Sluit het open venster om je melding te bekijken.')
+   return
+  }
+  await refresh(true);follow()
+ }
 })
-document.addEventListener('close',()=>queueMicrotask(follow),true)
+document.addEventListener('close',async()=>{
+ if(destination&&world&&!document.querySelector('dialog[open]')){
+  await refresh(true)
+  follow()
+ }
+},true)
 function clearWorld(){world?.destroy();world=null}
 function game(s,quiet){
  if(world){world.update(s,quiet);return}

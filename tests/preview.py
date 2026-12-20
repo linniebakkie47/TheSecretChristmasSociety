@@ -21,7 +21,7 @@ for name in ["visuele-identiteit", "mobiele-interface"]:
             assert response.read() == source.read()
 print("Beide ontwerpbladen laden correct")
 from pathlib import Path
-for name in ['common.js','player.js','admin.js','explore.js','panorama.js','northstar.js','film.js','gallery.js','post.js','mission-ideas.js']:
+for name in ['common.js','bell.js','sw.js','player.js','admin.js','explore.js','panorama.js','northstar.js','film.js','gallery.js','post.js','mission-ideas.js']:
     with urlopen(base+name) as r:
         assert 'javascript' in r.headers.get_content_type()
 with urlopen(base+'huisstijl.html') as r:
@@ -38,7 +38,7 @@ for room in ['hal','salon','bibliotheek','kaart','schat','beheer','team']:
     with urlopen(base+'images/kamers/'+room+'.png') as r:
         header = r.read(24)
         assert int.from_bytes(header[16:20],'big') == 2*int.from_bytes(header[20:24],'big')
-print('38 afbeeldingen, 7 panorama’s en 10 scripts gecontroleerd')
+print('38 afbeeldingen, 7 panorama’s en 12 scripts gecontroleerd')
 from urllib.request import Request
 for file in ['noordster.m4a','operatie-noordpool.mp4']:
     with urlopen(Request(base+'media/'+file,headers={'Range':'bytes=0-31'})) as r:

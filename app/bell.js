@@ -56,6 +56,7 @@ export function board(show,state){
  const events=state.activities??state.missions.flatMap(m=>[{title:m.title,body:'Missie vrijgegeven',at:m.at,action:'book'},...(m.frames||[]).map(f=>({title:state.teams.find(t=>t.id===f.team)?.name||'Team',body:'Nieuw schilderij · '+m.title,at:f.at,action:'photo-'+m.id+'-'+f.team}))]).sort((a,b)=>b.at-a.at)
  show('Activiteitenbord',`<div id="bulletin"><div class="kicker">✦ Nieuws van het genootschap ✦</div>
  <button data-act="bell" class="secondary">🔔 Kerstbel en installatie</button>
+ ${state.teams.some(t=>t.slot)?`<details><summary>Teamstand · ${state.missions.length} missies vrijgegeven</summary>${state.teams.filter(t=>t.slot).map(t=>`<p>${esc(t.name)} · ${state.missions.filter(m=>m.done.includes(t.id)).length}/${state.missions.length} afgerond</p>`).join('')}<button class="secondary" data-act="gallery">Bekijk alle schilderijen</button></details>`:''}
  ${events.map(e=>`<button class="notice" data-act="${esc(e.action==='board'?'notice-'+e.id:e.action)}">
  <small>${new Date(e.at).toLocaleString('nl-NL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small>
  <strong>${esc(e.title)}</strong><span>${esc(e.body)}</span></button>`).join('')||'<p>De eerste berichten verschijnen hier zodra het avontuur begint.</p>'}
