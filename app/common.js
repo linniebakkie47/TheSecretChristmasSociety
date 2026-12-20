@@ -2,7 +2,7 @@ import {installHelp,bindInstall} from './bell.js'
 import {playIntro} from './film.js'
 import {explore} from './explore.js'
 import {dashboard} from './admin.js'
-let opening=false,previewed=false
+import {profile,bindPlayer} from './player.js'
 const tab=crypto.randomUUID()
 const root=document.querySelector('#app')
 let manage=false, previous='', generation=0
@@ -19,7 +19,7 @@ export function notify(msg){
  const el=document.querySelector('#status')
  el.textContent=msg;clearTimeout(timer);timer=setTimeout(()=>el.textContent='',5500)
 }
-let world,firstVisit=false
+let world,onboarding=false
 let destination=new URLSearchParams(location.search).get('open')
 if(destination)history.replaceState(null,'','/')
 async function follow(){
@@ -55,18 +55,41 @@ function game(s,quiet){
 }
 function login(){
  clearWorld()
- firstVisit=false;manage=false;previous=''
+ onboarding=false;manage=false;previous=''
  root.innerHTML=`<header class="hero"><img src="images/collectie/noordster.png" alt=""><h1>The Secret<br>Christmas Society</h1><div class="kicker">✦ &nbsp; Operatie Noordpool &nbsp; ✦</div></header>
- <form class="card login"><h2>Jouw uitnodiging</h2><p>Er zijn 15 verdachten en plek voor 5 teams. Zoek de twee medeplichtigen die jouw verhaal geloven.</p><label>Persoonlijke code<input required maxlength="100" name="code" autocomplete="one-time-code" spellcheck="false" autocapitalize="none" placeholder="Jouw code"></label><p class="error" role="alert"></p><button>Open mijn dossier</button></form><button class="secondary" id="watchIntro">▷ Bekijk de introfilm · 1 minuut</button><section class="card">${installHelp()}</section>`
+ <form class="card login"><h2>Jouw uitnodiging</h2><p>Er zijn 15 verdachten en plek voor 5 teams. Zoek de twee medeplichtigen die jouw verhaal geloven.</p><label>Persoonlijke code<input required maxlength="100" name="code" autocomplete="one-time-code" spellcheck="false" autocapitalize="none" placeholder="Jouw code"></label><p class="error" role="alert"></p><button>Inloggen</button></form><section class="card">${installHelp()}</section>`
  bindInstall()
  root.querySelector('form').onsubmit=async e=>{
   e.preventDefault();const f=e.currentTarget,b=f.querySelector('button');b.disabled=true
-  try{await post('login',{code:f.elements.code.value.trim()});opening=true;await refresh()}catch(err){f.querySelector('.error').textContent=err.message}finally{b.disabled=false}
+  try{await post('login',{code:f.elements.code.value.trim()});await refresh()}catch(err){f.querySelector('.error').textContent=err.message}finally{b.disabled=false}
  }
 }
-root.addEventListener('click',e=>{
- if(e.target.closest('#watchIntro'))playIntro(()=>{previewed=true})
-})
+function firstProfile(s){
+ onboarding=true
+ window.scrollTo(0,0)
+ root.innerHTML=`<h1>Mijn dossier</h1>${profile(s.me,s.questions)}<button id="leaveProfile" class="secondary">Uitloggen</button>`
+ const exit=root.querySelector('#leaveProfile')
+ exit.onclick=async()=>{
+  if(root.querySelector('[type=submit]').disabled)return
+  try{await post('logout');generation++;login()}catch(e){notify(e.message)}
+ }
+ bindPlayer(s,()=>{
+  window.scrollTo(0,0)
+  root.innerHTML=`<header class="hero"><img src="images/collectie/noordster.png" alt=""><div class="kicker">✦ Dossier bewaard ✦</div><h1>Operatie Noordpool</h1></header>
+   <section class="card"><h2>Welkom, ${esc(s.me.alias)}!</h2><p>De Noordster is in drie stukken gebroken. Ontdek in de film waarom we jou nodig hebben om het kerstfeest te redden.</p>
+   <button id="watchIntro">▷ Bekijk de introfilm · 1 minuut</button>
+   <button class="secondary" id="skipIntro">Ga direct naar missie 1</button></section>`
+  const proceed=async()=>{
+   if(!onboarding)return
+   onboarding=false
+   await refresh()
+   if(!world){onboarding=!!root.querySelector('#watchIntro');return}
+   if(!document.querySelector('dialog[open]'))world.open('book')
+  }
+  root.querySelector('#watchIntro').onclick=()=>playIntro(proceed)
+  root.querySelector('#skipIntro').onclick=proceed
+ })
+}
 function away(){
  if(previous)navigator.sendBeacon('/api/away',new Blob([JSON.stringify({tab})],{type:'application/json'}))
 }
@@ -76,6 +99,7 @@ document.addEventListener('visibilitychange',()=>{
  else if(previous)refresh(true)
 })
 export async function refresh(quiet=false){
+ if(quiet&&onboarding)return
  const key=++generation
  try{
   const s=await post('pulse',{tab,room:manage?'beheer':world?.location()||'hal'})
@@ -87,30 +111,9 @@ export async function refresh(quiet=false){
   previous=hash
   manage=manage&&s.me.admin
   if(!manage){
-   const entering=!world
+   // The saved alias belongs to the player, even on a different device.
+   if(!world&&!s.me.alias){firstProfile(s);return}
    game(s,quiet)
-   const complete=s.me.alias&&s.me.answers?.length===3&&s.me.answers.every(a=>a.trim())
-   if(entering&&!complete&&!firstVisit){
-    firstVisit=true
-    world.open('profile')
-    return
-   }
-   if(opening&&complete){
-    opening=false
-    const flag='intro-v1-'+s.me.id
-    let seen=false
-    try{seen=!!localStorage.getItem(flag)}catch{}
-    const remember=()=>{
-     try{localStorage.setItem(flag,'1')}catch{}
-     if(!destination&&world&&!root.querySelector('dialog[open]')){
-      if(!s.teams.find(t=>t.id===s.me.teamId)?.slot)world.open('book')
-      else if(!s.subscribed)world.open('bell')
-     }
-    }
-    if(previewed)remember()
-    else if(!seen)playIntro(remember)
-    previewed=false
-   }
    follow()
    return
   }

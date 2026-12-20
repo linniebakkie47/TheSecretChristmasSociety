@@ -28,7 +28,7 @@ De speler begint in de ontvangsthal. De brief vertelt dat de Noordster in drie s
 
 ## Introfilm en berichten
 
-De nieuwe introductie duurt 60 seconden en vervangt het eerdere idee van 30 seconden. In de app verschijnt de uitnodiging voor een team in het gastenboek en onder Post. Het missieboek toont de geplande opdrachten aan bevestigde teams. De beheerder deelt individuele codes buiten de app via het deelmenu. De actuele status blijft op de lokale server.
+Na inloggen zonder opgeslagen schuilnaam verschijnt eerst Mijn dossier. Alleen na de eerste succesvolle opslag verschijnt het persoonlijke introscherm. De film duurt 60 seconden. Na afspelen, sluiten of overslaan opent missie 1. Bij een volgend bezoek opent de ontvangsthal en blijft de film via het menu bereikbaar. In de app verschijnt de uitnodiging voor een team in het gastenboek en onder Post. Het missieboek toont de geplande opdrachten aan bevestigde teams. De beheerder deelt individuele codes buiten de app via het deelmenu. De actuele status blijft op de lokale server.
 
 ## Operatie Noordpool · van alibi tot feesttafel
 

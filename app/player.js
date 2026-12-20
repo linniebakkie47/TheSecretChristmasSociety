@@ -135,7 +135,7 @@ async function submit(button, error, action, data) {
   } finally { button.disabled = false }
 }
 
-export function bindPlayer(s) {
+export function bindPlayer(s,onFirstSave) {
   const form = document.querySelector('#profile')
   if (form) {
   const fields = form.elements
@@ -183,6 +183,7 @@ export function bindPlayer(s) {
     try{
       await post('profile',{alias,photo,answers,questions:s.questions})
       Object.assign(s.me,{alias,photo,answers})
+      if(onFirstSave){onFirstSave();return}
       form.closest('dialog').close()
       notify('Je dossier is bewaard.')
       await refresh()
