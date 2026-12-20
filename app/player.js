@@ -47,7 +47,7 @@ function room(s,team,rooms){
     <div class="mantel"><img src="${img('noordster')}" alt=""><div class="kicker">✦ Het genootschap ✦</div><h1>Wie is waar?</h1></div>
     <div class="gathering"><p class="live"><i></i> ${online.length} online · ${s.players.length} ${s.players.length===1?'lid':'leden'}</p>
     ${s.me.admin&&online.length===1&&free?'<button data-act="control">Spelers toevoegen en codes maken</button>':''}
-    <p>${free&&online.length===1?'':free?'Tik op een portret om een medeplichtige te vragen.':team?.members.length===3?'Alle plekken in je team zijn gereserveerd.':'Er ligt een uitnodiging voor je klaar.'}</p>
+    <p>${free&&online.length===1?'':free?'Tik op een portret om een teamlid uit te nodigen.':team?.members.length===3?'Alle plekken in je team zijn gereserveerd.':'Er ligt een uitnodiging voor je klaar.'}</p>
     <div class="portraits">${portraits}</div>
     ${online.length===1 && free?'<p class="muted">Je bent de eerste bij het haardvuur. Zodra iemand inlogt, verschijnt hier een portret.</p>':''}
     ${offline.length?`<div class="absent"><small>Offline</small><p>${offline.map(p=>esc(p.alias)).join(' · ')}</p></div>`:''}</div></section>
@@ -65,7 +65,7 @@ function teamView(s, team) {
       const p = s.players.find(p => p.id === id) || s.me
       return `<p class="row">${p.online?avatar(p):''} <strong>${esc(p.alias)}</strong> ${team.confirmed.includes(id) ? 'Akkoord' : 'Nog geen reactie'}</p>`
     }).join('')}
-    ${ready ? '' : `${joined ? `<p>${team.members.length<3?'Kies nog één online medeplichtige.':'Even wachten op de anderen.'}</p>` : '<button data-player-action="confirm">Ik doe mee!</button>'}
+    ${ready ? '' : `${joined ? `<p>${team.members.length<3?'Kies nog één online teamlid.':'Even wachten op de anderen.'}</p>` : '<button data-player-action="confirm">Ik doe mee!</button>'}
       <button class="secondary" data-player-action="${joined?'leave':'decline'}">${!joined?'Nee, bedankt':team.organizerId===s.me.id?'Teamvoorstel intrekken':'Team verlaten'}</button>${errorBox}`}
   </section>`
 }

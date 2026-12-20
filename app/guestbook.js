@@ -4,10 +4,10 @@ export function openingMission(s,team){
  const count=team?.confirmed.length??1
  const ready=count===3
  const invited=team&&!team.confirmed.includes(s.me.id)
- const message=ready?'Drie speurders, één team! In jullie teamkamer kunnen jullie overleggen.':invited?'Je hebt een uitnodiging van '+esc(team.name)+'. Kies of je mee wilt doen.':team?.members.length===3?'Alle uitnodigingen zijn verstuurd. Jullie team is compleet zodra iedereen bevestigt.':team?'Nodig nog een online speler uit. Alle drie de teamleden moeten akkoord zijn.':'Zoek twee medeplichtigen. Tik op een online portret in het gastenboek, verzin een teamnaam en nodig de ander uit. Nog niemand online? Schrijf alvast een kerstgroet.'
+ const message=ready?'Drie speurders, één team! In jullie teamkamer kunnen jullie overleggen.':invited?'Je hebt een uitnodiging van '+esc(team.name)+'. Kies of je mee wilt doen.':team?.members.length===3?'Alle uitnodigingen zijn verstuurd. Jullie team is compleet zodra iedereen bevestigt.':team?'Nodig nog een online speler uit. Alle drie de teamleden moeten akkoord zijn.':'Zoek twee teamleden. Tik op een online portret in het gastenboek, verzin een teamnaam en nodig de ander uit. Nog niemand online? Schrijf alvast een kerstgroet.'
  return `<section class="card openingTask"><div class="kicker">Missie 1 · ${ready?'Geslaagd':'Nu beschikbaar'}</div>
  <p class="story">De komende dagen heeft elk van de vijf teams een taak. Deel jullie aanwijzingen en vind op Tweede Kerstdag samen de drie stukken van de Noordster. Pas als ze weer heel is, kan het feest beginnen.</p>
- <h3>Vind je twee medeplichtigen</h3>
+ <h3>Vind je twee teamleden</h3>
  <p>${message}</p><p><strong>${count} van 3 bevestigd</strong>${team?' · '+esc(team.name):''}</p>
  <button data-act="${ready?'team':'people'}">${ready?'Naar onze teamkamer':invited?'Bekijk de uitnodiging':'Open het gastenboek'}</button>
  ${!ready?'<button class="secondary" data-act="greetings">Schrijf een kerstgroet</button>':''}
@@ -17,7 +17,7 @@ export function openingMission(s,team){
 }
 
 export function guestbook(show,s){
- show('Kerstgroeten',`<form id="guestNote"><label>Schrijf in het gastenboek<textarea required maxlength="400" rows="3" placeholder="Wie zoekt er nog een medeplichtige?"></textarea></label>
+ show('Kerstgroeten',`<form id="guestNote"><label>Schrijf in het gastenboek<textarea required maxlength="400" rows="3" placeholder="Wie zoekt er nog een teamlid?"></textarea></label>
  <small>Alle ingelogde spelers kunnen je groet en schuilnaam zien.</small>
  <p class="error" role="alert"></p><button>Plaats mijn groet</button></form>
  <button class="secondary" data-act="people">Terug naar de spelers</button><section id="notes" aria-live="polite"></section>`)

@@ -269,7 +269,7 @@ def api(db, route, data, token, headers):
         check(isinstance(members,list) and len(members) in (1,2))
         ids = [number(i) for i in members]
         check(uid not in ids and len(set(ids))==len(ids), "Kies een andere speler.")
-        check(set(ids) <= online.keys(), "Een medeplichtige is vertrokken. Kies iemand die nog online is.",409)
+        check(set(ids) <= online.keys(), "Een teamlid is vertrokken. Kies iemand die nog online is.",409)
         if team:
             group = q("SELECT id,confirmed FROM players WHERE teamId=?", (team,)).fetchall()
             check(len(group)+len(ids)<=3 and any(r[0]==uid and r[1] for r in group),

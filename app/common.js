@@ -57,7 +57,7 @@ function login(){
  clearWorld()
  onboarding=false;manage=false;previous=''
  root.innerHTML=`<header class="hero"><img src="images/collectie/noordster.png" alt=""><h1>The Secret<br>Christmas Society</h1><div class="kicker">✦ &nbsp; Operatie Noordpool &nbsp; ✦</div></header>
- <form class="card login"><h2>Jouw uitnodiging</h2><p>Er zijn 15 verdachten en plek voor 5 teams. Zoek de twee medeplichtigen die jouw verhaal geloven.</p><label>Persoonlijke code<input required maxlength="100" name="code" autocomplete="one-time-code" spellcheck="false" autocapitalize="none" placeholder="Jouw code"></label><p class="error" role="alert"></p><button>Inloggen</button></form><section class="card">${installHelp()}</section>`
+ <form class="card login"><h2>Jouw uitnodiging</h2><p>Vijftien spelers, vijf teams. Met welke twee teamleden ga jij de Noordster herstellen?</p><label>Persoonlijke code<input required maxlength="100" name="code" autocomplete="one-time-code" spellcheck="false" autocapitalize="none" placeholder="Jouw code"></label><p class="error" role="alert"></p><button>Inloggen</button></form><section class="card">${installHelp()}</section>`
  bindInstall()
  root.querySelector('form').onsubmit=async e=>{
   e.preventDefault();const f=e.currentTarget,b=f.querySelector('button');b.disabled=true

@@ -149,7 +149,7 @@ export function explore(root,state,manage,exit){
    const name=helpers[Number(id.slice(4))]
    const [hint,route,label]=!state.me.alias?['Ik heb mijn naam ooit op mijn muts geborduurd. Achterstevoren. Hoe mogen we jou noemen?','profile','Mijn dossier']:
     team&&!joined?['Er kraakt een envelop in mijn zak. Iemand wil jou in het team!','people','Bekijk de uitnodiging']:
-    team?.confirmed.length!==3?['Ik heb mijn teamgenoten opgespoord met een spoor van koekkruimels. Het gastenboek is een stuk sneller!','people','Vind je medeplichtigen']:
+    team?.confirmed.length!==3?['Ik heb mijn teamgenoten opgespoord met een spoor van koekkruimels. Het gastenboek is een stuk sneller!','people','Vind je teamleden']:
     unread?['Mijn belletje rinkelt. Volgens mij ligt er post voor jou klaar!','post','Open de brievenbus']:
     name==='Pip'&&found.size<3?['Ik zag een lichtje tussen de boeken. Heb jij alle drie de lichtsporen al gevonden?','inventory','Bekijk de lichtsporen']:
     ['Zullen we kijken wat de andere speurders hebben uitgespookt?','board','Activiteitenbord']
@@ -208,7 +208,7 @@ export function explore(root,state,manage,exit){
    case 'greetings':guestbook(show,state);break
    case 'people':show('Gastenboek',action('greetings','✎ Lees en schrijf kerstgroeten · '+(state.notes?.length||0))+(team?teamView(state,team):'')+(joined?action('team','Teamkamer · '+esc(team.name)):'')+room(state,team,rooms)+action('salon','Ga naar de salon'));break
    case 'letter':sealed(show,'Het genootschap',()=>perform('welcome'));break
-   case 'welcome':show('Een brief voor jou',picture('open-brief')+`<div class="story">Beste ${esc(state.me.alias||state.me.name)},<br><br>De Noordster is in drie stukken gebroken. De oude legende zegt dat ze pas weer straalt als vijf teams iets voor elkaar doen. Pas als we de Noordster samen herstellen, kan het feest beginnen. Kijk door de verrekijker in de Kaartenkamer om te zien wat er vannacht gebeurde.<br><br>Zoek twee medeplichtigen in de kamers. Het open boek in de bibliotheek vertelt jullie wat er op het programma staat.<br><br>Volg de lichtsporen bij de boom, de boeken en de wandkaart. De schatkist wacht.</div>`+action('salon','Naar de salon'));break
+   case 'welcome':show('Een brief voor jou',picture('open-brief')+`<div class="story">Beste ${esc(state.me.alias||state.me.name)},<br><br>De Noordster is in drie stukken gebroken. De oude legende zegt dat ze pas weer straalt als vijf teams iets voor elkaar doen. Pas als we de Noordster samen herstellen, kan het feest beginnen. Kijk door de verrekijker in de Kaartenkamer om te zien wat er vannacht gebeurde.<br><br>Zoek twee teamleden in de kamers. Het open boek in de bibliotheek vertelt jullie wat er op het programma staat.<br><br>Volg de lichtsporen bij de boom, de boeken en de wandkaart. De schatkist wacht.</div>`+action('salon','Naar de salon'));break
    case 'book':show('Het missieboek',openingMission(state,team)+(team?.confirmed.length===3?missions(state.missions,team):''));break
    case 'map':show('De geheime kaart',picture('kaart')+'<p>Volg de gouden ster. De eindbestemming blijft nog geheim.</p>'+list());break
    case 'scope':
