@@ -1,13 +1,14 @@
+const feast='Maak één klein hoofdgerecht om te delen. Zorg voor 15 proefporties, zodat iedereen van alle vijf gerechten kan proeven. Kies zelf wat je maakt en neem het klaar om te serveren mee. '
 const roles=[
- 'The Secret Bites · Bedenk een welkomsthapje voor 15 en neem het mee. Organiseer een openingsproost van precies vijftien seconden.',
- 'The Underground Bar · Bedenk een feestdrank en bijpassende kaas- of snackplank voor 15. Neem drankjes, glazen en een zelfgemaakte menukaart mee.',
- 'The Secret Feast · Bedenk het hoofdgerecht voor 15. Stem de bijgerechten en wat je ter plekke nodig hebt af met de andere koks. Neem alles mee om te serveren.',
- 'The Golden Table · Bedenk een bijgerecht voor 15. Verzorg ook de tafel met naamkaartjes, servetten en een feestelijk middelpunt. Spreek af wie het servies meeneemt.',
- 'The Grand Finale · Bedenk een dessert voor 15. Beheer de gezamenlijke playlist, regel een speaker en kies het nummer waarop het dessert zijn entree maakt.'
-]
+ 'The Secret Bites · Verzin een welkomstproost van precies vijftien seconden. Neem een grappig attribuut mee om iedereen in feeststemming te brengen.',
+ 'The Underground Bar · Bedenk een feestelijke alcoholvrije welkomstdrank voor 15 en regel de drankjes en glazen.',
+ 'The Secret Feast · Geef elk gerecht een plek op een feestelijke menukaart. Neem de kaart mee en presenteer de vijf creaties als een bloedserieuze sterrenchef.',
+ 'The Golden Table · Verzorg de tafel met naamkaartjes, servetten en een feestelijk middelpunt. Spreek af wie het servies meeneemt.',
+ 'The Grand Finale · Verzamel drie nummers per team, maak de gezamenlijke playlist, regel een speaker en kies het slotnummer.'
+].map(role=>role.replace(' · ',' · '+feast+'Jullie extra taak: '))
 export const ideas=[
  ['Het alibi van de kerstman','De kerstman is betrapt met poedersuiker op zijn baard. Eén van jullie noemt een plek, één een voorwerp en één een getuige. Schrijf samen een volstrekt ongeloofwaardig alibi in de teamkamer. Rond af om jullie geheime taak voor het feest te ontdekken.',roles],
- ['De menukaart met geheugenverlies','Lees jullie taak uit de eerste missie. Bedenk binnen het afgesproken thema zelf wat jullie maken. Geef het een schuilnaam en stuur die zonder klinkers naar een ander team. Laat ze raden! Zet in jullie teamkamer het gerecht, de ingrediënten en wie wat meeneemt. Stem dieetwensen en benodigdheden af.'],
+ ['De menukaart met geheugenverlies','Lees jullie taak uit de eerste missie. Bedenk samen één klein hoofdgerecht voor de proeverij. Geef het een schuilnaam en stuur die zonder klinkers naar een ander team. Laat ze raden! Zet in jullie teamkamer het gerecht, de ingrediënten en wie wat meeneemt. Stem dieetwensen en benodigdheden af. Stuur jullie schuilnaam en de ingrediënten naar het team van The Secret Feast voor de menukaart.'],
  ['Radio Rendier','Ieder kiest één nummer. Eentje om binnen te komen, eentje om vals mee te zingen en eentje waarop zelfs de kerstboom danst. Stuur de drie titels met artiest naar het team van The Grand Finale via jullie familiegroep. Dat team maakt één playlist van 15 nummers en deelt de link.'],
  ['De zaak van de lege tafel','Zet thuis jullie bijdrage of een voorwerp dat erbij hoort op tafel. Maak een mysterieuze detailfoto voor de familiegroep. Laat de anderen raden. Controleer met The Golden Table wat er nog ontbreekt voor 15 plekken. Spreek in je team af wie het inpakt, vervoert en klaarzet.'],
  ['Vijf teams, één kompas','Los dit raadsel op. Ik heb een naald, maar ik naai niet. Ik wijs naar het noorden, maar ik vertrek nooit. Zet het antwoord in de teamkamer en rond af voor jullie kaartstuk. Deel het in de familiegroep. Leg A tot en met E achter elkaar, zoek de coördinaten op de kaart en stuur jullie gok privé naar de spelleider. Wacht op bevestiging vóór vertrek.'],
