@@ -1,0 +1,130 @@
+import {esc,post,refresh,api,notify} from './common.js'
+import {ideas} from './mission-ideas.js'
+
+const tips=[
+ 'Speel jullie alibi na. Wie kijkt het meest verdacht met een poedersuikersnor?',
+ 'Fotografeer één mysterieus ingrediënt als kerstcadeau. Laat het gerecht nog even geheim.',
+ 'Maak de hoes van jullie kerstalbum. Een pollepel is een prima microfoon.',
+ 'Maak een raadselachtige close-up van jullie tafelbijdrage met een kerstlichtje erbij.',
+ 'Wijs als een levend kompas naar het noorden. Houd kaartstukken, adres en schermen buiten beeld.',
+ 'Maak na de speurtocht een foto van drie sterren die jullie zelf met je handen vormen. Verklap geen schuilplaatsen of woorden.'
+]
+const frame='<div class="gilt"><img alt="Missiefoto"><span aria-hidden="true">❦</span></div>'
+async function jpeg(file){
+ const img=await createImageBitmap(file)
+ try{
+  const c=document.createElement('canvas'),scale=Math.min(1,1100/Math.max(img.width,img.height))
+  c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale))
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height)
+  for(const quality of [.84,.68,.5,.34]){
+   const src=c.toDataURL('image/jpeg',quality)
+   if(src.startsWith('data:image/jpeg;')&&src.length<700000)return src
+  }
+  throw Error()
+ }finally{img.close()}
+}
+
+export function frameMission(show,m,team,practice){
+ const tip=tips[ideas.findIndex(i=>i.title===m.title)]||'Breng jullie missie in beeld met iets kerstigs. Houd geheime aanwijzingen buiten beeld.'
+ show('Jullie kerstportret',`<form id="portrait">
+ <div class="kicker">${esc(team.name)}</div><h3>${esc(m.title)}</h3><p>${tip}</p>
+ <p>${practice?'Oefenfoto · alleen hier zichtbaar tot je stopt.':'Eén foto per team. Alle ingelogde spelers kunnen de foto en titel zien. Vraag toestemming aan iedereen in beeld.'}</p>
+ <label>Maak of kies een foto<input name="picture" type="file" accept="image/*" required></label>
+ ${practice?'<button type="button" class="secondary" id="samplePainting">Probeer een voorbeeldfoto</button>':''}
+ <div class="portraitPreview"  hidden>${frame}</div>
+ <label>Naam van het schilderij (optioneel)<input name="caption" maxlength="75" placeholder="Een klein kerstwonder"></label>
+ <p role="alert"></p><button disabled>Inlijsten en missie afronden</button>
+ <button type="button" class="secondary" data-act="book">Terug naar het missieboek</button></form>`)
+ const f=document.querySelector('#portrait'),b=f.querySelector('button:not([type])'),error=f.querySelector('[role=alert]'),preview=f.querySelector('.portraitPreview')
+ let photo='',seq=0
+ if(practice)f.querySelector('#samplePainting').onclick=()=>prepare(fetch('images/kamers/team.png').then(r=>r.blob()))
+ f.elements.picture.onchange=e=>prepare(e.target.files[0])
+ async function prepare(file){
+  const id=++seq
+  preview.hidden=true;b.disabled=true;photo='';error.textContent=''
+  if(!file)return
+  try{
+   const src=await jpeg(await file)
+   if(id!==seq)return
+   photo=src;f.elements.picture.required=false;preview.querySelector('img').src=src;preview.hidden=false;b.disabled=false
+  }catch{if(id===seq)error.textContent='Deze foto kan niet worden geopend. Kies een andere foto of een schermafbeelding.'}
+ }
+ f.onsubmit=async e=>{
+  e.preventDefault()
+  if(!photo||b.disabled)return
+  if(!practice&&!confirm('Deze foto definitief delen met alle spelers en de missie voor je hele team afronden?'))return
+  b.disabled=true;f.elements.picture.disabled=true;error.textContent=''
+  try{
+   await post('done',{id:m.id,photo,caption:f.elements.caption.value.trim()})
+   await refresh()
+   document.dispatchEvent(new CustomEvent('mission-complete',{detail:m.id}))
+  }catch(err){
+   error.textContent=err.message;b.disabled=false;f.elements.picture.disabled=false
+  }
+ }
+}
+
+export function gallery(show,state,practice){
+ const teams=state.teams.filter(t=>t.confirmed.length===3)
+ const works=state.missions.flatMap(m=>(m.frames||[]).map(f=>({...f,id:m.id,title:m.title,name:teams.find(t=>t.id===f.team)?.name||'Team'}))).sort((a,b)=>b.at-a.at)
+ show('De kerstgalerij',`<section class="salonWall">
+ <div class="kicker">✦ &nbsp; Het genootschap &nbsp; ✦</div>
+ <h3>${works.length===1?'Eén meesterwerk':works.length+' meesterwerken'}</h3>
+ <p>${practice?'Oefenkamer · alleen jullie oefenfoto’s':'Hier hangen de missiefoto’s van alle teams.'}</p>
+ <div class="galleryTabs"><button aria-pressed="true" data-filter="0">Alle teams</button>
+ ${teams.map(t=>`<button aria-pressed="false" data-filter="${t.id}">${esc(t.name)} · ${state.missions.filter(m=>m.done.includes(t.id)).length}/${state.missions.length}</button>`).join('')}</div>
+ <div class="paintings"></div>
+ <button id="refreshGallery" class="secondary">Galerij vernieuwen</button>
+ <button data-act="book">Naar het missieboek</button></section>`)
+ const wall=document.querySelector('.paintings')
+ document.querySelector('#refreshGallery').onclick=async()=>{
+  try{
+   const next=practice?state:await api('state')
+   if(wall.isConnected&&wall.closest('dialog').open)gallery(show,next,practice)
+  }catch(err){notify(err.message)}
+ }
+ const tabs=document.querySelectorAll('.galleryTabs button')
+ let filter=0,observer
+ function paint(){
+  const group=works.filter(w=>!filter||w.team===filter)
+  wall.innerHTML=group.map((w,i)=>`<figure>
+   <button class="canvasButton" aria-label="Vergroot ${esc(w.caption||w.title)}">${frame}</button>
+   <figcaption><strong>${esc(w.caption||w.title)}</strong><small>${esc(w.name)}${w.caption?' · '+esc(w.title):''}</small></figcaption></figure>`).join('')||'<p class="vacant">✧<br>Hier is nog plaats voor een schilderij. Rond een missie af met een kerstfoto.</p>'
+  observer?.disconnect()
+  observer=new IntersectionObserver(entries=>{
+   for(const entry of entries)if(entry.isIntersecting){
+    const button=entry.target
+    observer.unobserve(button)
+    button.load()
+   }
+  },{rootMargin:'180px'})
+  wall.querySelectorAll('button').forEach((button,i)=>{
+   const w=group[i],image=button.querySelector('img')
+   image.alt='Foto van '+w.name+' voor '+w.title
+   button.load=async()=>{
+    try{
+     const {photo}=await post('painting',{id:w.id,team:w.team})
+     if(!photo)throw Error()
+     image.src=photo
+     button.onclick=()=>{
+      const zoom=document.createElement('dialog')
+      zoom.className='artZoom'
+      zoom.innerHTML='<button autofocus>Sluiten ×</button>'
+      zoom.append(image.cloneNode(),button.nextElementSibling.cloneNode(true))
+      document.body.append(zoom)
+      zoom.querySelector('button').onclick=()=>zoom.close()
+      zoom.onclose=()=>zoom.remove()
+      zoom.showModal()
+     }
+    }catch{image.alt='Tik om opnieuw te laden';button.onclick=button.load}
+   }
+   observer.observe(button)
+  })
+ }
+ tabs.forEach(b=>b.onclick=()=>{
+  filter=Number(b.dataset.filter)
+  tabs.forEach(t=>t.setAttribute('aria-pressed',String(t===b)))
+  paint()
+ })
+ paint()
+}

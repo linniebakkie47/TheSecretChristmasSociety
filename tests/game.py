@@ -163,12 +163,23 @@ def play(base, code):
     assert one['rewards'] == first['rewards']
     assert 'reward' not in guest.state()['missions'][0] and 'rewards' not in guest.state()['missions'][0]
     guest.call('done', {'id': two['id']}, reject=404)
-    for player in [guest, players[2]]:
-        player.call('done', {'id': one['id']})
+    # Single pixel JPEG, never a player upload.
+    photo = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAAP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AP//Z'
+    item = {'id':one['id'],'photo':photo,'caption':'Winterlicht'}
+    guest.call('done', {'id':one['id']},reject=True)
+    guest.call('done', dict(item,photo='ongeldig'),reject=True)
+    guest.call('done',item)
+    players[2].call('done',item,reject=409)
+    frame=outsider.state()['missions'][0]['frames'][0]
+    assert frame['caption']=='Winterlicht' and 'photo' not in frame
+    key={'id':one['id'],'team':frame['team']}
+    assert outsider.call('painting',key)['photo']==photo
+    Player(base).call('painting',key,reject=401)
+    print('Verplichte foto, dubbele inzending, toegang en galerij gecontroleerd')
     assert admin.call('admin')['missions'][0]['done'] == [guest.state()['me']['teamId']]
     assert 'reward' not in outsider.state()['missions'][0]
     for i,leader in enumerate(players[::3]):
-        leader.call('done', {'id':one['id']})
+        if i: leader.call('done', item)
         for actor in players[i*3:i*3+3]:
             mission = actor.state()['missions'][0]
             assert mission['reward'] == first['rewards'][i] and 'rewards' not in mission
@@ -179,7 +190,7 @@ def play(base, code):
     time.sleep(max(0, release / 1000 - time.time()) + 0.1)
     assert [m['id'] for m in guest.state()['missions']] == [one['id'], two['id']]
     for leader in players[::3]:
-        leader.call('done', {'id': two['id']})
+        leader.call('done', dict(item,id=two['id']))
     assert set(admin.call('admin')['missions'][1]['done']) == {p['teamId'] for p in roster}
     print('Twee missies, herplanning, vrijgave en gedeelde voortgang gecontroleerd')
 
@@ -244,6 +255,7 @@ def run():
             guest.call('login', {'code': code})
             state = guest.state()
             assert state['questions'] == questions
+            assert guest.call('painting',{'id':state['missions'][0]['id'],'team':state['me']['teamId']})['photo'].startswith('data:image/jpeg;')
             assert state['chat'][-1]['body'] == 'Overleg met mijn trio'
             assert inbox(guest) == {'Algemeen': True, 'Trio': False, 'Persoonlijk': False, 'Later': False}
             print('Opslag van vragen, teamgesprek, brieven en leesstatus na herstart gecontroleerd')

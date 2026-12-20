@@ -64,6 +64,7 @@ def init():
             teamId INTEGER, confirmed INTEGER DEFAULT 0);
         CREATE TABLE IF NOT EXISTS teams(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
         CREATE TABLE IF NOT EXISTS missions(id INTEGER PRIMARY KEY, title TEXT, body TEXT, at INTEGER);
+        CREATE TABLE IF NOT EXISTS paintings(mission INTEGER, team INTEGER, photo TEXT, caption TEXT, at INTEGER, PRIMARY KEY(mission,team));
         CREATE TABLE IF NOT EXISTS done(mission INTEGER, team INTEGER, PRIMARY KEY(mission,team));
         CREATE TABLE IF NOT EXISTS presence(token TEXT, tab TEXT, seen REAL, PRIMARY KEY(token,tab));
         CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, player INTEGER, expires REAL);
@@ -98,7 +99,7 @@ def missions(q, admin=False, member=None):
     for row in q("SELECT * FROM missions WHERE ? OR at<=? ORDER BY at,id", (admin,now)):
         mid = row["id"]
         done = [d[0] for d in q("SELECT team FROM done WHERE mission=?", (mid,))]
-        item = dict(row, done=done)
+        item = dict(row, done=done, frames=[dict(f) for f in q("SELECT team,caption,at FROM paintings WHERE mission=?", (mid,))])
         if admin:
             prizes = dict(q("SELECT slot,body FROM prizes WHERE mission=?", (mid,)))
             item["rewards"] = [prizes.get(i, "") for i in range(1,6)]
@@ -217,6 +218,10 @@ def api(db, route, data, token, headers):
         return dict(me=dict(me, answers=json.loads(me["answers"]), admin=bool(me["admin"])),
                     players=players, teams=teams, missions=missions(q,member=member), questions=questions(q),
                     letters=letters(q,uid,member), chat=chat(q,member))
+    if route == '/api/painting':
+        pic = q("SELECT photo FROM paintings p JOIN missions m ON m.id=p.mission WHERE p.mission=? AND p.team=? AND m.at<=?", (number(data.get("id")),number(data.get("team")),int(now*1000))).fetchone()
+        check(pic,"Schilderij niet gevonden.",404)
+        return {"photo":pic[0]}
     if route == '/api/read':
         lid = number(data.get("id"))
         check(letters(q,uid,member,lid=lid), "Deze brief is niet beschikbaar.",404)
@@ -277,7 +282,14 @@ def api(db, route, data, token, headers):
             mid = number(data.get("id"))
             check(q("SELECT 1 FROM missions WHERE id=? AND at<=?",(mid,int(now*1000))).fetchone(),
                   "Deze missie is niet beschikbaar.",404)
-            q("INSERT OR IGNORE INTO done VALUES(?,?)", (mid,team))
+            check(not q("SELECT 1 FROM done WHERE mission=? AND team=?", (mid,team)).fetchone(),"Een teamgenoot heeft deze missie al ingelijst.",409)
+            photo = string(data.get("photo"),700000)
+            check(photo.startswith("data:image/jpeg;base64,"))
+            raw = base64.b64decode(photo.split(",",1)[1],validate=True)
+            check(len(raw)>100 and raw.startswith(b'\xff\xd8\xff') and raw.endswith(b'\xff\xd9') and b'Exif' not in raw)
+            caption = string(data.get("caption",""),75,False)
+            q("INSERT INTO paintings VALUES(?,?,?,?,?)",(mid,team,photo,caption,int(now*1000)))
+            q("INSERT INTO done VALUES(?,?)", (mid,team))
     else:
         check(me["admin"], "Alleen voor beheer.",403)
         if route == '/api/admin':

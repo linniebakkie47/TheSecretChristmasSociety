@@ -24,8 +24,11 @@ export function rehearsal(redraw){
   }
   if(path==='profile'){Object.assign(state.me,data);Object.assign(players[0],data,{blunder:data.answers[0]})}
   if(path==='leave'){state.teams=[];state.chat=[];state.me.teamId=null;players.forEach(p=>p.teamId=null)}
+  if(path==='painting')return {photo:state.missions.find(m=>m.id===data.id).painting}
   if(path==='done'){
    const m=state.missions.find(m=>m.id===data.id)
+   m.painting=data.photo
+   m.frames=[{team:1,caption:data.caption,at:Date.now()}]
    m.done=[1]
    m.reward=m.compass?'Kaartstuk A · «52.» (oefenvoorbeeld)':m.rewards?.[0]
   }

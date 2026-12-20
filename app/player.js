@@ -83,8 +83,8 @@ function missions(list, team) {
     return `<section class="card">
       <p class="muted">${time}</p><h3>${esc(m.title)}</h3>
       <p>${esc(m.body).replaceAll('\n','<br>')}</p>
-      ${m.done.includes(team.id) ? `<strong>Voltooid door jullie team</strong>${m.reward?`<article class="story opened"><b>✦ Alleen voor jullie team</b>\n${esc(m.reward)}</article>`:''}` :
-        `<button data-player-action="done" data-id="${m.id}">Missie afronden</button>${errorBox}`}
+      ${m.done.includes(team.id) ? `<strong>Voltooid door jullie team</strong><button class="secondary" data-act="gallery">Bekijk de kerstgalerij</button>${m.reward?`<article class="story opened"><b>✦ Alleen voor jullie team</b>\n${esc(m.reward)}</article>`:''}` :
+        `<button data-act="frame-${m.id}">📷 Foto maken en afronden</button>${errorBox}`}
     </section>`
   }).join('') : '<p class="card">De eerste missie is nog geheim. Kom later terug!</p>'}`
 }

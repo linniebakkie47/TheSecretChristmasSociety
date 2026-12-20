@@ -1,0 +1,21 @@
+#sheet:has(.salonWall){width:min(96vw,920px)}
+#inside:has(.salonWall){padding:0}
+.salonWall,.artZoom,#portrait .portraitPreview{background:linear-gradient(90deg,#250e12b8,transparent 36% 64%,#250e12b8),url(images/collectie/fluweel.png) center/cover;text-align:center;padding:22px 14px}
+.salonWall h3{margin:.5rem 0;font:1.75rem Georgia;color:#ffe5ac}
+.galleryTabs{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-bottom:16px}
+.galleryTabs button{width:auto;margin:0;padding:7px 12px;border:1px solid #ac8b53;background:#0a201b;font:500 .84rem system-ui;color:#ffe4ae;border-radius:22px}
+.galleryTabs button[aria-pressed=true]{background:linear-gradient(#ffe8b5,#c89a55);color:#251309}
+.paintings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,238px),1fr));gap:18px;margin:12px auto}
+.paintings figure{margin:auto;width:min(100%,405px);padding:24px 8px 8px;background:radial-gradient(ellipse at top,#fcd47a40,transparent 72%)}
+.paintings .canvasButton{background:none;border:none;padding:0;box-shadow:none;margin:0;display:block}
+.gilt{position:relative;padding:8px;background:linear-gradient(135deg,#815121,#ffe5a7 21%,#976329 45%,#f7d38a 73%,#714423);border:4px ridge #e4b46a;box-shadow:0 12px 18px #000b,inset 0 0 0 2px #4d2912}
+.gilt img{width:100%;height:auto;max-height:46dvh;object-fit:contain;display:block;background:#180f0b;border:4px double #c89856}
+.gilt img:not([src]){aspect-ratio:4/3}
+.gilt span{position:absolute;left:50%;top:0;transform:translate(-50%,-55%);font:32px Georgia;color:#ffdd92;text-shadow:0 2px 3px #241007;background:#6c1f27;border:3px ridge #deb36a;border-radius:50%;width:46px}
+.paintings figcaption,.artZoom figcaption{margin:12px auto;padding:8px 12px;width:fit-content;background:linear-gradient(115deg,#c29451,#ffe4a6,#c69751);color:#331b12;border:3px ridge #dab475;box-shadow:0 4px 10px #0008;font:1rem Georgia}
+.paintings small,.artZoom small{display:block;font:500 .78rem system-ui;margin-top:3px}
+.artZoom{width:min(96vw,1000px);max-height:96dvh}
+.artZoom img{width:100%;max-height:67dvh;object-fit:contain}
+.vacant{padding:42px 18px;border:5px double #cca560;background:#110d09aa;color:#ffe7b7}
+#portrait input[type=file]{padding:12px 4px;font-size:.88rem}
+#portrait input::file-selector-button{padding:12px;border:0;border-radius:8px;background:#74303b;color:#ffebbe}

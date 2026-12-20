@@ -101,11 +101,24 @@ export function play(g,route,d,token,headers,isAdmin){
    me.teamId=null
    for(const key of ['members','confirmed'])team[key]=team[key].filter(id=>id!==uid)
   }
+ }else if(route==='painting'){
+  const m=missions.find(m=>m.id===d.id&&m.at<=now)
+  check(m?.frames?.some(f=>f.team===d.team),404)
+  return {mission:m.id,team:d.team}
  }else if(route==='done'){
   check(team?.slot)
   const m=missions.find(m=>m.id===d.id&&m.at<=now)
   check(m,404)
-  if(!m.done.includes(member))m.done.push(member)
+  check(!m.done.includes(member),409,'Een teamgenoot heeft deze missie al ingelijst.')
+  const photo=str(d.photo,700000)
+  check(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(photo))
+  const raw=Buffer.from(photo.split(',')[1],'base64')
+  check(raw.length>100&&raw.subarray(0,3).toString('hex')==='ffd8ff'&&raw.subarray(-2).toString('hex')==='ffd9'&&!raw.includes('Exif'),400,'Kies een geldige foto.')
+  const caption=str(d.caption??'',75,true)
+  m.frames??=[]
+  m.frames.push({team:member,caption,at:now})
+  m.done.push(member)
+  return {mission:m.id,team:member,photo}
  }else{
   check(me.admin,403)
   if(route==='admin')return {players:players.map(({id,name,alias,teamId})=>({id,name,alias,teamId})),missions:program(),questions,letters:mail(true),chat}

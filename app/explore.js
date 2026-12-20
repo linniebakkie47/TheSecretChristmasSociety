@@ -1,3 +1,4 @@
+import {gallery,frameMission} from './gallery.js'
 import {inbox,sealed,openMail,renderChat,chatRoom} from './post.js'
 import {playIntro,soundtrack} from './film.js'
 import {panorama} from './panorama.js'
@@ -5,9 +6,9 @@ import {room,teamView,profile,missions,bindPlayer,invite} from './player.js'
 import {esc,notify} from './common.js'
 
 const rooms={
- team:['Teamkamer',.5,[[.5,.67,'chat','Teamgesprek'],[.95,.48,'salon','Salon'],[.5,.5,'fire'],[.5,.35,'book','Missieboek']]],
+ team:['Teamkamer',.5,[[.5,.67,'chat','Teamgesprek'],[.95,.48,'salon','Salon'],[.72,.46,'gallery','Kerstgalerij'],[.5,.5,'fire'],[.5,.35,'book','Missieboek']]],
  hal:['Ontvangsthal',.5,[
-  [.50,.40,'salon','Naar de salon'],[.50,.65,'post','Brievenbus'],[.925,.475,'bibliotheek','Bibliotheek'],[.038,.55,'kaart','Kaartenkamer'],[.32,.42,'profile','Dossier'],[.715,.435,'beheer','Werkkamer']]],
+  [.50,.40,'salon','Naar de salon'],[.50,.65,'post','Brievenbus'],[.925,.475,'bibliotheek','Bibliotheek'],[.038,.55,'kaart','Kaartenkamer'],[.32,.42,'profile','Dossier'],[.60,.51,'gallery','Kerstgalerij'],[.715,.435,'beheer','Werkkamer']]],
  salon:['Salon',.50,[[.94,.45,'bibliotheek','Bibliotheek'],[.50,.72,'people','Gastenboek'],[.065,.48,'hal','Ontvangsthal'],[.50,.55,'fire']]],
  bibliotheek:['Bibliotheek',.50,[[.5,.686,'book','Missieboek'],[.227,.5,'kaart','Kaartenkamer'],[.92,.47,'salon','Salon'],[.38,.575,'profile','Dossier'],[.5,.54,'fire']]],
  kaart:['Kaartenkamer',.50,[[.50,.69,'map','Landkaart'],[.52,.40,'scope','Telescoop'],[.94,.45,'schat','Schatkamer'],[.07,.5,'bibliotheek','Bibliotheek']]],
@@ -137,6 +138,12 @@ export function explore(root,state,practice,manage,exit){
    soundtrack(sound);notify(sound?'Kerstmuziek aan':'Kerstmuziek uit')
   }
   if(sound)chime(id==='post'||id==='sound'&&unread)
+  if(id==='gallery')return gallery(show,state,practice)
+  if(id.startsWith('frame-')){
+   const m=state.missions.find(m=>m.id===Number(id.slice(6)))
+   if(m&&joined&&team.confirmed.length===3)frameMission(show,m,team,practice)
+   return
+  }
   if(id.startsWith('mail-')){
    const m=state.letters.find(m=>m.id===Number(id.slice(5)))
    if(m)openMail(show,m,action,paint)
@@ -161,10 +168,10 @@ export function explore(root,state,practice,manage,exit){
     paint()
     break
    case 'chat':if(joined)chatRoom(show,state,team,practice);break
-   case 'menu':show('Het genootschap',action('intro','▷ Introfilm · 1 minuut')+action('routes','Alle kamers')+(joined?action('team','Teamkamer · '+esc(team.name)):'')+action('people','Spelers en mijn team')+action('profile','Mijn dossier')+action('book','Missies')+(state.me.admin?action('control','Beheer')+'<button class="practice">Probeer de oefenkamer</button>':'')+action('exit',practice?'Oefenkamer sluiten':'Uitloggen'));break
+   case 'menu':show('Het genootschap',action('intro','▷ Introfilm · 1 minuut')+action('routes','Alle kamers')+action('gallery','De kerstgalerij')+(joined?action('team','Teamkamer · '+esc(team.name)):'')+action('people','Spelers en mijn team')+action('profile','Mijn dossier')+action('book','Missies')+(state.me.admin?action('control','Beheer')+'<button class="practice">Probeer de oefenkamer</button>':'')+action('exit',practice?'Oefenkamer sluiten':'Uitloggen'));break
    case 'exit':exit();break
    case 'control':if(state.me.admin)manage();break
-   case 'routes':show('Kies een kamer',list()+'<h3>In deze kamer</h3>'+rooms[current][2].filter(x=>x[3]&&!rooms[x[2]]).map(x=>action(x[2],x[3])).join(''));break
+   case 'routes':show('Kies een kamer',action('gallery','✦ De kerstgalerij')+list()+'<h3>In deze kamer</h3>'+rooms[current][2].filter(x=>x[3]&&!rooms[x[2]]).map(x=>action(x[2],x[3])).join(''));break
    case 'profile':show('Mijn dossier',profile(state.me,state.questions));break
    case 'people':show('Gastenboek',(team?teamView(state,team):'')+(joined?action('team','Teamkamer · '+esc(team.name)):'')+room(state,team,rooms)+action('salon','Ga naar de salon'));break
    case 'letter':sealed(show,'Het genootschap',()=>perform('welcome'));break
@@ -180,7 +187,7 @@ export function explore(root,state,practice,manage,exit){
  function reveal(e){
   const m=state.missions.find(m=>m.id===e.detail)
   if(!m)return
-  show('Missie geslaagd!',picture(m.reward?'uitnodiging':'noordster')+(m.reward?'<article class="story opened"><b>Alleen voor '+esc(team.name)+'</b>\n'+esc(m.reward)+'</article>':'<p>'+esc(m.title)+' is afgerond.</p>')+action('book','Terug naar het missieboek')+action('chat','Overleg met je team'))
+  show('Missie geslaagd!',picture(m.reward?'uitnodiging':'noordster')+(m.reward?'<article class="story opened"><b>Alleen voor '+esc(team.name)+'</b>\n'+esc(m.reward)+'</article>':'<p>'+esc(m.title)+' is afgerond.</p>')+action('gallery','Bewonder jullie schilderij')+action('book','Terug naar het missieboek')+action('chat','Overleg met je team'))
  }
  document.addEventListener('mission-complete',reveal)
  const clicked=e=>{const b=e.target.closest('[data-act]');if(b)perform(b.dataset.act)}

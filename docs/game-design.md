@@ -37,3 +37,7 @@ De vijf trio’s krijgen bij voltooiing van hun team een vast nummer. Beheer kan
 De vijf rollen verzorgen samen de ontvangst, drankjes, hoofdgerecht, bijgerecht met tafel en dessert met muziek. De nummers gaan via de familiegroep naar de playlistbeheerder. Ook de kaartstukken worden daar uitgewisseld. Houd een bevestigingsbrief met de juiste route klaar voor na het raden, ook als een team niet reageert.
 
 Verstop drie genummerde sterren op toegankelijke plekken. Schrijf op de achterkanten telkens één woord van een geheime zin. Laat teams de zin persoonlijk doorgeven. Laat de sterren liggen tot alle vijf teams klaar zijn. Het digitale zoeken is een oefening. De spelleider controleert de oplossing op locatie. Het afvinken in de app gaat op vertrouwen.
+
+## Kerstgalerij
+
+Eén teamlid kiest per vrijgegeven missie een foto. Het team controleert de voorvertoning en deelt de foto met alle ingelogde spelers. Een titel is optioneel. Pas na opslag van de foto telt de missie mee en verschijnt de geheime teamopdracht. Wie de foto vergroot ziet de naam van het team en de missie. Kaartstukken en geheime woorden blijven buiten beeld. De oefenkamer houdt afbeeldingen alleen tijdelijk in het geheugen.
