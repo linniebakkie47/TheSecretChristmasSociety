@@ -1,0 +1,153 @@
+import {createHash,randomBytes} from 'node:crypto'
+export const hash=s=>createHash('sha256').update(s).digest('hex')
+function check(ok,status=400,message='Controleer de ingevulde gegevens.'){
+ if(!ok)throw Object.assign(new Error(message),{http:status})
+}
+function str(v,max,empty=false){
+ check(typeof v==='string'&&v.length<=max&&!v.includes('\0')&&(empty||v.trim()))
+ return v.trim()
+}
+const player=(id,name,code)=>({id,name,code,admin:id===1,teamId:null,alias:'',answers:[],photo:''})
+export function play(g,route,d,token,headers,seed){
+ const now=Date.now()
+ if(!g.players){
+  check(/^[0-9a-f]{64}$/.test(seed),503,'Beheer is nog niet ingericht.')
+  Object.assign(g,{players:[player(1,'Beheer',seed)],sessions:[],tabs:[],teams:[],serial:0,
+   missions:[],letters:[],chat:[],questions:['Jouw kerstblunder','Welk kerstnummer zing jij luidkeels mee?','Welke lekkernij red jij als eerste uit de sneeuw?']})
+ }
+ const {players,teams,questions,letters,missions,chat}=g
+ g.sessions=g.sessions.filter(s=>s.until>now)
+ g.tabs=g.tabs.filter(t=>t.time>now-20000&&g.sessions.some(s=>s.key===t.key))
+ if(route==='login'){
+  const code=hash(str(d.code,64).toUpperCase()),p=players.find(p=>p.code===code)
+  check(p,401,'Deze code is niet geldig.')
+  const sid=randomBytes(32).toString('hex')
+  g.sessions=g.sessions.filter(s=>s.key!==token)
+  g.sessions.push({id:p.id,key:hash(sid),until:now+2592000000})
+  headers.set('Set-Cookie','session='+sid+'; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000')
+  return {ok:true}
+ }
+ const uid=g.sessions.find(s=>s.key===token)?.id, me=players.find(p=>p.id===uid)
+ check(me,401,'Log opnieuw in.')
+ const team=teams.find(t=>t.id===me.teamId),joined=team?.confirmed.includes(uid)
+ const member=joined?team.id:null
+ if(route==='logout'){
+  g.sessions=g.sessions.filter(s=>s.key!==token)
+  headers.set('Set-Cookie','session=; Secure; HttpOnly; Path=/; Max-Age=0')
+  return {ok:true}
+ }
+ if(route==='pulse'||route==='away'){
+  const tab=str(d.tab,64),room=d.room??'salon'
+  g.tabs=g.tabs.filter(t=>t.key!==token||t.tab!==tab)
+  if(route==='away')return {ok:true}
+  check(['hal','salon','bibliotheek','kaart','schat','team','beheer'].includes(room))
+  g.tabs.push({tab,key:token,id:uid,time:now,room:['beheer','team'].includes(room)?'privé':room})
+ }
+ const online=new Map(g.tabs.map(t=>[t.id,t.room]))
+ const visible=l=>l.at<=now&&(l.scope==='all'||(l.scope==='team'?member:uid)===l.target)
+ const mail=all=>letters.filter(l=>all||visible(l)).map(({read,...l})=>({...l,read:read.includes(uid)})).sort((a,b)=>b.at-a.at)
+ const program=()=>missions.slice().sort((a,b)=>a.at-b.at)
+ if(route==='state'||route==='pulse'){
+  const {code,...self}=me
+  return {me:self,questions,teams,letters:mail(false),chat:chat.filter(m=>m.teamId===member),
+   players:players.map(p=>{
+    const row={id:p.id,alias:p.alias||p.name,online:p.id===uid||online.has(p.id)}
+    if(row.online)Object.assign(row,{room:online.get(p.id)||'hal',photo:p.photo,teamId:p.teamId,blunder:p.answers[0]||''})
+    return row
+   }),missions:program().filter(m=>m.at<=now).map(({rewards,...m})=>{
+    if(member&&m.done.includes(member)&&rewards?.[team.slot-1])m.reward=rewards[team.slot-1]
+    return m
+   })}
+ }
+ if(route==='read'){
+  const l=letters.find(l=>l.id===d.id&&visible(l))
+  check(l,404)
+  if(!l.read.includes(uid))l.read.push(uid)
+ }else if(route==='chat'){
+  check(joined,403)
+  chat.push({id:chat.length+1,alias:me.alias||me.name,teamId:member,body:str(d.body,1000),at:now})
+ }else if(route==='profile'){
+  check(!d.questions||JSON.stringify(d.questions)===JSON.stringify(questions),409,'Vragen gewijzigd. Open je profiel opnieuw.')
+  check(Array.isArray(d.answers)&&d.answers.length===3)
+  const photo=str(d.photo||'',280000,true)
+  if(photo){
+   check(/^data:image\/jpeg;base64,\/[\w+/=]+$/.test(photo))
+   const raw=Buffer.from(photo.split(',')[1],'base64')
+   check(raw.subarray(0,3).toString('hex')==='ffd8ff'&&raw.subarray(-2).toString('hex')==='ffd9'&&!raw.includes('Exif'))
+  }
+  Object.assign(me,{alias:str(d.alias,60),photo,answers:d.answers.map(x=>str(x,1000))})
+ }else if(route==='team'){
+  const ids=d.members
+  check(Array.isArray(ids)&&[1,2].includes(ids.length)&&new Set(ids).size===ids.length&&!ids.includes(uid))
+  const group=team||{id:++g.serial,name:str(d.name,80),organizerId:uid,members:[uid],confirmed:[uid]}
+  check(group.confirmed.includes(uid)&&group.members.length+ids.length<=3,409)
+  for(const id of ids){
+   const p=players.find(p=>p.id===id)
+   check(p&&!p.teamId&&online.has(id),409,'Deze speler is bezet of offline.')
+   p.teamId=group.id
+   group.members.push(id)
+  }
+  if(!team){teams.push(group);me.teamId=group.id}
+ }else if(route==='confirm'){
+  check(team)
+  if(!joined)team.confirmed.push(uid)
+  if(!team.slot&&team.confirmed.length===3)team.slot=1+teams.filter(t=>t.slot).length
+ }else if(route==='leave'||route==='decline'){
+  check(team&&!team.slot&&(route!=='decline'||!joined),409)
+  if(uid===team.organizerId){
+   for(const p of players)if(p.teamId===team.id)p.teamId=null
+   g.teams=teams.filter(t=>t!==team)
+  }else{
+   me.teamId=null
+   for(const key of ['members','confirmed'])team[key]=team[key].filter(id=>id!==uid)
+  }
+ }else if(route==='done'){
+  check(team?.slot)
+  const m=missions.find(m=>m.id===d.id&&m.at<=now)
+  check(m,404)
+  if(!m.done.includes(member))m.done.push(member)
+ }else{
+  check(me.admin,403)
+  if(route==='admin')return {players:players.map(({id,name,alias,teamId})=>({id,name,alias,teamId})),missions:program(),questions,letters:mail(true),chat}
+  if(route==='add'||route==='reset'){
+   const code=randomBytes(8).toString('hex').toUpperCase()
+   if(route==='add'){
+    check(players.length<15,409)
+    players.push(player(players.length+1,str(d.name,80),hash(code)))
+   }else{
+    const p=players.find(p=>p.id===d.id)
+    check(p&&p!==me)
+    p.code=hash(code)
+    g.sessions=g.sessions.filter(s=>s.id!==p.id)
+   }
+   return {code}
+  }
+  if(route==='questions'){
+   check(Array.isArray(d.questions)&&d.questions.length===3)
+   g.questions=d.questions.map((v,i)=>{
+    const label=str(v,250)
+    if(label!==questions[i])for(const p of players)if(p.answers.length)p.answers[i]=''
+    return label
+   })
+  }else if(route==='mission'||route==='letter'){
+   const list=route==='mission'?missions:letters
+   check(Number.isSafeInteger(d.at)&&d.at>0)
+   let item=list.find(x=>x.id===d.id)
+   if(d.id==null){item={id:list.length+1};list.push(item)}
+   check(item)
+   Object.assign(item,{title:str(d.title,150),body:str(d.body,10000),at:d.at})
+   if(route==='mission'){
+    item.done??=[]
+    if(d.rewards!==undefined){
+     check(Array.isArray(d.rewards)&&d.rewards.length===5)
+     item.rewards=d.rewards.map(x=>str(x,2000,true))
+    }
+   }else{
+    check(d.scope==='all'||d.scope==='player'&&players.some(p=>p.id===d.target)||d.scope==='team'&&teams.some(t=>t.id===d.target))
+    Object.assign(item,{scope:d.scope,target:d.scope==='all'?null:d.target,read:[]})
+   }
+   return {id:item.id,ok:true}
+  }else check(false,404)
+ }
+ return {ok:true}
+}
