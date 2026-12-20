@@ -114,17 +114,20 @@ main:has(.world){width:100%;padding:0}
 #notes small{display:block;color:#734522;margin:4px 0 10px}
 #notes p{white-space:pre-wrap;overflow-wrap:anywhere}
 #notes button{margin:0;font-size:.85rem;min-height:44px}
-.scene .walker{position:absolute;background:transparent;border:0;box-shadow:none;padding:0;width:clamp(50px,8.5dvh,88px);transform:translate(-50%,-50%);animation:patrol 6s ease-in-out infinite;touch-action:none}
-.walker svg{display:block;width:100%;filter:drop-shadow(0 3px 2px #15090099);overflow:visible;animation:turnElf 6s linear infinite}
-.walker[data-act="elf-1"],.walker[data-act="elf-1"] svg{animation-delay:-3.4s}
+.scene .walker,.scene .parcel{position:absolute;left:0;top:0;background:transparent;border:0;box-shadow:none;padding:0;width:84px;height:112px;transform-origin:42px 105px;touch-action:none;will-change:transform}
+.walker svg{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 2px #15090099);overflow:visible}
+.scene .parcel{pointer-events:none;width:36px;height:36px;transform-origin:center;filter:drop-shadow(0 3px 4px #190e08aa)}
+.walker.rest .elfLeg,.walker.rest .elfArm,.walker.rest .elfCoat{animation:none}
+.walker.catching .elfArm{animation:none;rotate:96deg}
+.walker.catching .elfLamp{opacity:0}
+.walker.cookie .elfLeg,.walker.cookie .elfArm{animation-duration:.24s}
+.walker.cookie .elfCoat{animation-duration:.24s}
 .walker .elfLeg{transform-origin:37px 78px;animation:stride .64s ease-in-out infinite alternate}
 .walker .rear{animation-delay:-.64s;filter:brightness(.7)}
 .walker .elfCoat{animation:hop .64s ease-in-out infinite}
 .walker .elfArm{transform-origin:30px 63px;animation:stride .64s ease-in-out infinite alternate}
 .walker .elfCap{transform-origin:41px 32px;animation:swayCap .64s ease-in-out infinite alternate}
 .walker .elfLamp{transform-origin:67px 62px;animation:swayCap .72s ease-in-out infinite alternate-reverse}
-@keyframes patrol{0%,100%{translate:-2.3dvh 1dvh}50%{translate:2.3dvh -1dvh}}
-@keyframes turnElf{0%,48%,100%{scale:1 1}50%,98%{scale:-1 1}}
 @keyframes stride{0%{rotate:-25deg}100%{rotate:29deg}}
 @keyframes swayCap{to{rotate:9deg}}
 @keyframes hop{50%{translate:0 -2px}}

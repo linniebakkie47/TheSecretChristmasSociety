@@ -1,4 +1,4 @@
-import {elf,helpers} from './elves.js'
+import {elf,helpers,workshop,animateWorkshop} from './elves.js'
 import {openingMission,guestbook,renderNotes} from './guestbook.js'
 import {settings,board} from './bell.js'
 import {starCard,repair} from './northstar.js'
@@ -11,8 +11,8 @@ import {esc,notify} from './common.js'
 
 const rooms={
  team:['Teamkamer',.5,[[.5,.67,'chat','Teamgesprek'],[.95,.48,'salon','Salon'],[.72,.46,'gallery','Kerstgalerij'],[.5,.5,'fire'],[.5,.35,'book','Missieboek']]],
- hal:['Ontvangsthal',.5,[
-  [.50,.40,'salon','Naar de salon'],[.50,.65,'post','Brievenbus'],[.925,.475,'bibliotheek','Bibliotheek'],[.038,.55,'kaart','Kaartenkamer'],[.40,.53,'board','Activiteitenbord'],[.32,.42,'profile','Dossier'],[.60,.51,'gallery','Kerstgalerij'],[.715,.435,'beheer','Werkkamer']]],
+ hal:['Ontvangsthal',.417,[
+  [.50,.40,'salon','Naar de salon'],[.50,.65,'post','Brievenbus'],[.925,.475,'bibliotheek','Bibliotheek'],[.038,.55,'kaart','Kaartenkamer'],[.275,.58,'board','Activiteitenbord'],[.24,.4,'profile','Dossier'],[.60,.51,'gallery','Kerstgalerij'],[.78,.41,'beheer','Werkkamer']]],
  salon:['Salon',.50,[[.94,.45,'bibliotheek','Bibliotheek'],[.50,.72,'people','Gastenboek'],[.065,.48,'hal','Ontvangsthal'],[.50,.55,'fire']]],
  bibliotheek:['Bibliotheek',.50,[[.5,.686,'book','Missieboek'],[.227,.5,'kaart','Kaartenkamer'],[.92,.47,'salon','Salon'],[.38,.575,'profile','Dossier'],[.5,.54,'fire']]],
  kaart:['Kaartenkamer',.50,[[.50,.69,'map','Landkaart'],[.52,.40,'scope','Telescoop'],[.94,.45,'schat','Schatkamer'],[.07,.5,'bibliotheek','Bibliotheek']]],
@@ -46,7 +46,7 @@ export function explore(root,state,manage,exit){
   catch{notify('Lichtsporen blijven alleen bewaard zolang de kamer open is.')}
  }
  root.innerHTML=`<section class="world">
-  <div class="scene" role="region" aria-label="Rondkijken met vegen of pijltjestoetsen"><canvas aria-hidden="true"></canvas><div class="veil"></div>${elf(0)}${elf(1)}<div class="objects"></div></div>
+  <div class="scene" role="region" aria-label="Rondkijken met vegen of pijltjestoetsen"><canvas aria-hidden="true"></canvas><div class="veil"></div>${elf(0)}${elf(1)}${workshop}<div class="objects"></div></div>
   <div class="top"><button class="disc" data-act="menu" aria-label="Menu">☰</button><div><small>Operatie Noordpool</small><h1></h1></div><button class="disc" data-act="sound" aria-label="Geluid aanzetten" aria-pressed="false">♪</button></div>
   <button class="rotate prev" aria-label="Kijk links" data-act="left">‹</button><button class="rotate next" aria-label="Kijk rechts" data-act="right">›</button>
   <div class="foot"><button id="taskOne" data-act="book"></button><p class="guide" aria-live="polite"></p><div class="tools"></div></div>
@@ -55,6 +55,7 @@ export function explore(root,state,manage,exit){
  <dialog id="inviteDialog" aria-labelledby="guestName"></dialog>`
  const q=sel=>root.querySelector(sel),stage=q('.scene'),sheet=q('#sheet'),inside=q('#inside')
  const turn={value:.5}, pano=panorama(stage,turn)
+ const stopWorkshop=animateWorkshop(stage,pano,()=>current)
  const guide=txt=>q('.guide').textContent=txt
  const postKey='post-v1-'+state.me.id
  let seen=localStorage.getItem(postKey),postMark=''
@@ -143,6 +144,7 @@ export function explore(root,state,manage,exit){
    soundtrack(sound);notify(sound?'Kerstmuziek aan':'Kerstmuziek uit')
   }
   if(sound)chime(id==='post'||id==='sound'&&unread)
+  if(id==='cookie')return show('Kruimel de koerier','<p class="story">Ik bezorg alle kerstgroeten. En voor de duidelijkheid, die kruimels lagen er al toen ik binnenkwam.</p>'+action('greetings','Schrijf een kerstgroet'))
   if(id.startsWith('elf-')){
    const name=helpers[Number(id.slice(4))]
    const [hint,route,label]=!state.me.alias?['Ik heb mijn naam ooit op mijn muts geborduurd. Achterstevoren. Hoe mogen we jou noemen?','profile','Mijn dossier']:
@@ -262,6 +264,6 @@ export function explore(root,state,manage,exit){
    paint()
    if(lit)celebrate(lit)
   },
-  destroy(){document.removeEventListener("star-lit",lit);document.removeEventListener("mission-complete",reveal);soundtrack(false);root.removeEventListener('click',clicked);window.removeEventListener('keydown',keys);pano.destroy()}
+  destroy(){stopWorkshop();document.removeEventListener("star-lit",lit);document.removeEventListener("mission-complete",reveal);soundtrack(false);root.removeEventListener('click',clicked);window.removeEventListener('keydown',keys);pano.destroy()}
  }
 }

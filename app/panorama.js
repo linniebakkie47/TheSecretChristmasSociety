@@ -33,6 +33,19 @@ export function panorama(stage,turn){
   drawImage=(a,b,c)=>{gl.viewport(0,0,canvas.width,canvas.height);gl.uniform3f(view,a,b,c);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
  }
  const tau=Math.PI*2
+ function project(u,v,w,h,lens,real){
+  const angle=(u-turn.value)*tau
+  const d=Math.atan2(Math.sin(angle),Math.cos(angle))
+  const depth=real?1/Math.cos(d):1
+  const x=w/2+(real?lens*Math.tan(d):d*h/Math.PI)
+  const y=h/2+(real?lens*Math.tan((v-.5)*Math.PI)*depth:h*(v-.5))
+  return {x,y,depth,behind:real&&Math.abs(d)>1.51}
+ }
+ function camera(){
+  const w=stage.clientWidth,h=stage.clientHeight,lens=Math.max(w*.34,h*.30)
+  const real=gl&&textureReady
+  return {w,h,point:(u,v)=>project(u/560,v/280,w,h,lens,real)}
+ }
  function render(){
   const w=stage.clientWidth,h=stage.clientHeight
   if(!w||!h)return
@@ -47,12 +60,8 @@ export function panorama(stage,turn){
    stage.style.backgroundPosition=(w/2-turn.value*2*h)+'px center'
   }
   for(const node of stage.querySelectorAll('[data-u]')){
-   const angle=(Number(node.dataset.u)-turn.value)*tau
-   const d=Math.atan2(Math.sin(angle),Math.cos(angle))
-   const x=w/2+(real?lens*Math.tan(d):d*h/Math.PI)
-   const v=Number(node.dataset.v)
-   const y=h/2+(real?lens*Math.tan((v-.5)*Math.PI)/Math.cos(d):h*(v-.5))
-   node.hidden=(real&&Math.abs(d)>1.51)||x<18||x>w-18
+   const {x,y,behind}=project(Number(node.dataset.u),Number(node.dataset.v),w,h,lens,real)
+   node.hidden=behind||x<18||x>w-18
    const label=node.querySelector('b')
    if(label)label.style.translate=Math.max(0,59-x)+Math.min(0,w-59-x)+'px'
    node.style.left=x+'px';node.style.top=Math.min(h*.76,Math.max(h*.21,y))+'px'
@@ -97,5 +106,5 @@ export function panorama(stage,turn){
  stage.onpointercancel=stage.onpointerup=()=>{if(drag?.active)block=performance.now()+200;drag=null}
  stage.addEventListener('click',e=>{if(e.detail&&performance.now()<block)e.stopImmediatePropagation()},true)
  const observer=new ResizeObserver(render);observer.observe(stage)
- return {load,move,render,destroy(){observer.disconnect();cancelAnimationFrame(frame);src=null;gl?.getExtension('WEBGL_lose_context')?.loseContext()}}
+ return {camera,load,move,render,destroy(){observer.disconnect();cancelAnimationFrame(frame);src=null;gl?.getExtension('WEBGL_lose_context')?.loseContext()}}
 }
