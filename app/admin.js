@@ -1,3 +1,4 @@
+import {ideas} from './mission-ideas.js'
 import {api,post,esc,notify} from './common.js'
 
 function localTime(at){
@@ -5,12 +6,34 @@ function localTime(at){
  return new Date(at-d.getTimezoneOffset()*60000).toISOString().slice(0,16)
 }
 export async function dashboard(view,s,invite=null,tab='people'){
- const {players,missions}=await api('admin')
+ const {players,missions,questions,letters,chat}=await api('admin')
+ const teams=s.teams.filter(t=>t.confirmed.length===3)
+ const conversations=[...s.teams]
+ for(const m of chat)if(!conversations.some(t=>t.id===m.teamId))conversations.push({id:m.teamId,name:'Archief · team '+m.teamId})
+ const targets=[['all','Alle spelers'],...teams.map(t=>['team:'+t.id,'Team · '+t.name]),
+   ...players.map(p=>['player:'+p.id,'Speler · '+p.name])]
+ const recipient=l=>targets.find(([key])=>key===(l.scope==='all'?'all':l.scope+':'+l.target))?.[1] || 'Onbekende ontvanger'
+ const date=at=>new Date(at).toLocaleString('nl-NL',{dateStyle:'medium',timeStyle:'short'})
+ const zone=esc(Intl.DateTimeFormat().resolvedOptions().timeZone)
+ function editor(kind){
+  const letter=kind==='letter'
+  return `<form id="${kind}"><h3>Nieuwe ${letter?'brief':'missie'}</h3>
+   ${letter?`<label>Voor wie?<select name="recipient" required><option value="">Kies ontvanger</option>
+   ${targets.map(([key,name])=>`<option value="${key}">${esc(name)}</option>`).join('')}</select></label>`:''}
+   <label>Titel<input name="heading" required maxlength="150"></label>
+   <label>${letter?'Brieftekst':'Opdracht'}<textarea name="body" required rows="6" maxlength="10000"></textarea></label>
+   <label>${letter?'Bezorging':'Startmoment'} (${zone})<input name="moment" type="datetime-local" required value="${localTime(Date.now()+3600000)}"></label>
+   <button type="button" class="secondary" data-preview>Voorbeeld bekijken</button>
+   <article class="card" hidden></article>
+   <button type="submit">${letter?'Brief':'Missie'} opslaan</button>
+   <button type="reset" class="secondary">Formulier wissen</button></form>`
+ }
  const open=key=>tab===key?'open':''
  const names=id=>players.find(p=>p.id===id)?.name
  const released=missions.filter(m=>m.at<=Date.now())
  view.innerHTML=`
  <h1>Commandocentrum</h1>
+ <p class="muted">Bewaar één formulier tegelijk. Bij opslaan of vernieuwen vervallen andere niet-opgeslagen wijzigingen.</p>
  <p>${players.length} van 15 spelers · ${s.teams.filter(t=>t.confirmed.length===3).length} van 5 teams compleet</p>
  <details ${open('people')}><summary>Spelers en codes</summary>
  ${invite?`<div class="invite"><h3>Code voor ${esc(invite.name)}</h3><code>${esc(invite.code)}</code>
@@ -25,13 +48,29 @@ export async function dashboard(view,s,invite=null,tab='people'){
  ${s.teams.map(t=>`<h3>${esc(t.name)}</h3><p>${esc(t.members.map(names).join(' · '))}</p><p>${t.confirmed.length}/3 akkoord · ${released.filter(m=>m.done.includes(t.id)).length}/${released.length} missies voltooid</p>
  ${released.map(m=>`<p>${m.done.includes(t.id)?'✓ Klaar':'○ Open'} · ${esc(m.title)}</p>`).join('')}<hr>`).join('')||'<p>Er zijn nog geen trio’s voorgesteld.</p>'}
  <p>Vrije spelers · ${esc(players.filter(p=>!p.teamId).map(p=>p.name).join(', ')||'Geen')}</p></details>
+ <details ${open('questions')}><summary>Kerstvragen</summary>
+ <p>Alle spelers kunnen het eerste antwoord bij het portret zien. Antwoorden twee en drie blijven privé. Wijzig je een vraag, dan worden alle antwoorden op die vraag gewist.</p>
+ <form id="questions">${questions.map((v,i)=>`<label>Vraag ${i+1} · ${i?'privé':'openbaar binnen de groep'}<textarea required name="question" maxlength="250">${esc(v)}</textarea></label>`).join('')}
+ <button>Vragen bewaren</button></form></details>
+ <details ${open('letters')}><summary>Brievenbus</summary>
+ <p>Je kunt een brief sturen aan iedereen, één speler of een compleet team. Een tijd in het verleden bezorgt de brief meteen. Een wijziging zet de leesstatus terug.</p>
+ ${letters.map(l=>`<hr><b>${esc(l.title)}</b><p>${esc(recipient(l))} · ${date(l.at)} · ${l.at>Date.now()?'Gepland':'Bezorgd'}</p>
+ <button class="secondary" data-letter="${l.id}">Brief bekijken of bewerken</button>`).join('')}
+ ${editor('letter')}</details>
+ <details><summary>Teamgesprekken</summary>
+ <p>Gebruik Vernieuwen voor nieuwe berichten.</p>
+ ${conversations.map(t=>{
+   const messages=chat.filter(m=>m.teamId===t.id).sort((a,b)=>a.at-b.at)
+   return `<details><summary>${esc(t.name)} · ${messages.length}</summary>
+   ${messages.map(m=>`<p><b>${esc(m.alias)}</b> · ${date(m.at)}<br>${esc(m.body).replaceAll('\n','<br>')}</p>`).join('')||'Nog geen berichten.'}</details>`
+ }).join('')||'<p>Nog geen gesprekken.</p>'}</details>
  <details ${open('program')}><summary>Missieprogramma</summary>
- <p>Vrijgave volgens de klok van je Mac (${esc(Intl.DateTimeFormat().resolvedOptions().timeZone)}). Een tijd in het verleden opent de missie meteen voor alle complete teams.</p>
- ${missions.map(m=>`<hr><b>${esc(m.title)}</b><p>${new Date(m.at).toLocaleString('nl-NL')} · ${m.at<=Date.now()?'Vrijgegeven':'Gepland'}</p><button class="secondary" data-edit="${m.id}">Bewerken</button>`).join('')}
- <form id="mission"><h3>Nieuwe missie</h3><label>Titel<input name="heading" required maxlength="150"></label>
- <label>Opdracht<textarea name="body" required rows="5" maxlength="10000"></textarea></label>
- <label>Startmoment<input name="moment" type="datetime-local" required value="${localTime(Date.now()+3600000)}"></label>
- <button>Missie opslaan</button><button type="reset" class="secondary">Formulier wissen</button></form></details>`
+ <p>Een tijd in het verleden opent de missie meteen voor alle complete teams.</p>
+ ${missions.map(m=>`<hr><b>${esc(m.title)}</b><p>${date(m.at)} · ${m.at<=Date.now()?'Vrijgegeven':'Gepland'}</p><button class="secondary" data-edit="${m.id}">Bewerken</button>`).join('')}
+ <h3>Zes ideeën voor Operatie Noordpool</h3>
+ <p>Open een voorbeeld om het aan te passen. Pas na opslaan staat de missie op het programma. De finale verwijst naar de eerste twee opdrachten.</p>
+ ${ideas.map((m,i)=>`<button class="secondary" data-idea="${i}">${date(m.at)} · ${esc(m.title)}</button>`).join('')}
+ ${editor('mission')}</details>`
  function run(el,fn){return async e=>{
   e.preventDefault();if(el.disabled)return;el.disabled=true
   try{await fn()}catch(err){notify(err.message)}finally{el.disabled=false}
@@ -55,16 +94,56 @@ export async function dashboard(view,s,invite=null,tab='people'){
   if(q('#share'))q('#share').onclick=()=>navigator.share({text:area.value}).catch(e=>{if(e.name!=='AbortError')notify(e.message)})
   q('.invite').scrollIntoView({block:'center'})
  }
- const f=q('#mission'),fields=f.elements
- let editing
- view.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{
-  const m=missions.find(x=>x.id===Number(b.dataset.edit))
-  editing=m.id;fields.heading.value=m.title;fields.body.value=m.body;fields.moment.value=localTime(m.at)
-  f.querySelector('h3').textContent='Missie bewerken';fields.heading.focus()
+ const questionnaire=q('#questions')
+ questionnaire.onsubmit=run(questionnaire.querySelector('button'),async()=>{
+  const next=new FormData(questionnaire).getAll('question').map(v=>v.trim())
+  const changed=next.flatMap((v,i)=>v===questions[i]?[]:[i+1])
+  if(!changed.length)return notify('Geen wijzigingen')
+  if(!confirm('Alle eerdere antwoorden wissen voor de gewijzigde vragen ('+changed.join(', ')+') en de vragen opslaan?'))return
+  await post('questions',{questions:next})
+  questions.splice(0,questions.length,...next)
+  notify('Kerstvragen opgeslagen')
  })
- f.onreset=()=>{editing=undefined;f.querySelector('h3').textContent='Nieuwe missie'}
- f.onsubmit=run(f.querySelector('button'),async()=>{
-  await post('mission',{id:editing,title:fields.heading.value,body:fields.body.value,at:new Date(fields.moment.value).getTime()})
-  await dashboard(view,s,null,'program');notify('Programma opgeslagen')
- })
+ function bindEditor(kind,items,selector,tabName){
+  const f=q('#'+kind), fields=f.elements, preview=f.querySelector('article')
+  const letter=kind==='letter', heading=f.querySelector('h3'), initial=heading.textContent
+  let editing,dirty=false
+  function show(){
+   const audience=letter?fields.recipient.selectedOptions[0].textContent:'Alle complete teams'
+   preview.innerHTML=`<small>Voorbeeld · ${esc(audience)} · ${date(new Date(fields.moment.value))}</small>
+    <h3>${esc(fields.heading.value)}</h3><p>${esc(fields.body.value).replaceAll('\n','<br>')}</p>`
+   preview.hidden=false
+  }
+  f.querySelector('[data-preview]').onclick=()=>{if(f.reportValidity())show()}
+  f.oninput=()=>{dirty=true;preview.hidden=true}
+  function load(item){
+   if(dirty&&!confirm('Huidige wijzigingen in dit formulier weggooien?'))return
+   editing=item.id
+   fields.heading.value=item.title
+   fields.body.value=item.body
+   fields.moment.value=localTime(item.at)
+   if(letter)fields.recipient.value=item.scope==='all'?'all':item.scope+':'+item.target
+   heading.textContent=editing?(letter?'Brief bewerken':'Missie bewerken'):initial+' uit voorbeeld'
+   dirty=false
+   show()
+   f.scrollIntoView({block:'start'})
+  }
+  view.querySelectorAll('['+selector+']').forEach(b=>b.onclick=()=>load(items.find(x=>x.id===Number(b.getAttribute(selector)))))
+  if(!letter)view.querySelectorAll('[data-idea]').forEach(b=>b.onclick=()=>load(ideas[Number(b.dataset.idea)]))
+  f.onreset=()=>{editing=undefined;heading.textContent=initial;preview.hidden=true;dirty=false}
+  f.onsubmit=run(f.querySelector('[type=submit]'),async()=>{
+   const data={id:editing,title:fields.heading.value.trim(),body:fields.body.value.trim(),at:new Date(fields.moment.value).getTime()}
+   if(letter){
+    const [scope,id]=fields.recipient.value.split(':')
+    data.scope=scope
+    data.target=id?Number(id):null
+   }
+   if(data.at<=Date.now()&&!confirm(letter?'Deze brief nu bezorgen?':'Deze missie nu vrijgeven voor alle complete teams?'))return
+   await post(kind,data)
+   await dashboard(view,s,null,tabName)
+   notify(letter?'Brief opgeslagen':'Programma opgeslagen')
+  })
+ }
+ bindEditor('mission',missions,'data-edit','program')
+ bindEditor('letter',letters,'data-letter','letters')
 }

@@ -62,11 +62,11 @@ export async function refresh(quiet=false){
  }
  const key=++generation
  try{
-  const s=await post('pulse',{tab})
+  const s=await post('pulse',{tab,room:manage?'beheer':world?.location()||'hal'})
   if(key!==generation)return
   const hash=JSON.stringify(s)
   if(quiet&&(hash===previous||manage))return
-  if(quiet&&root.querySelector('dialog[open], details[open]'))return
+  if(quiet&&root.querySelector('dialog[open], details[open]')){world?.incoming(s);return}
   const scrollYBefore=window.scrollY
   previous=hash
   manage=manage&&s.me.admin

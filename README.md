@@ -27,11 +27,15 @@ Op het inlogscherm staat de verticale introfilm van één minuut. Na inloggen ku
 
 De beheerder maakt de eerste persoonlijke code onder Beheer → Spelers en codes. Kopieer de uitnodiging of kies Delen op ondersteunde apparaten. De ontvanger kan de lokale app alleen gebruiken op deze Mac.
 
-Post toont de brief, de actuele teamuitnodiging of teamstatus, en na teambevestiging de vrijgegeven missies. Een gouden stip markeert wijzigingen sinds het laatste bezoek in deze browser. De app controleert gewoonlijk elke vier seconden bij een actief spelvenster. Sluit een open dialoog om updates te zien. Er is geen berichtarchief, automatische WhatsApp-verzending of pushdienst.
+Post toont de brief, de actuele teamuitnodiging of teamstatus, en na teambevestiging de vrijgegeven missies. Een gouden stip markeert wijzigingen sinds het laatste bezoek in deze browser. De app controleert gewoonlijk elke vier seconden bij een actief spelvenster. Sluit een open dialoog om updates te zien. In Beheer kun je brieven inplannen voor iedereen, een compleet team of een speler. Open in de hal de brievenbus en tik op het lakzegel. Het kerstbelletje volgt de muziekknop. Bezorging gebeurt in de app, zonder push of WhatsApp.
+
+Via Kamers vind je na bevestiging je eigen teamkamer. Tik op de tafel om te schrijven. Teamleden en de beheerder kunnen het gesprek lezen. De lokale database bewaart brieven, leesstatus en gesprekken. In de oefenkamer verdwijnen wijzigingen na afsluiten.
+
+Via Beheer → Kerstvragen wijzig je de drie vragen. Een wijziging wist na bevestiging de antwoorden op de betreffende vraag. Via Missieprogramma bekijk en plan je zes voorbeelden. Bewaar één formulier tegelijk.
 
 ## Projectindeling
 
-- `app/` bevat de mobiele interface, de zes panorama’s, afbeeldingen, introfilm en muziek.
+- `app/` bevat de mobiele interface, de zeven panorama’s, afbeeldingen, introfilm en muziek.
 - `server.py` verzorgt sessies, uitnodigingen, het programma en opslag met SQLite.
 - `docs/` bevat ontwerp, backlog, eisen en testplan.
 - `design/` bevat de huisstijl, bronmateriaal en filmproductiebestanden.

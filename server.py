@@ -19,6 +19,8 @@ APP = ROOT / "app"
 DB = ROOT / "private" / "society.sqlite"
 FIRST = ROOT / "beheer-code.txt"
 attempts = deque()
+DEFAULT_QUESTIONS = ["Jouw kerstblunder", "Welk kerstnummer zing jij luidkeels mee?",
+                     "Welke lekkernij red jij als eerste uit de sneeuw?"]
 
 
 class Problem(Exception):
@@ -65,8 +67,21 @@ def init():
         CREATE TABLE IF NOT EXISTS done(mission INTEGER, team INTEGER, PRIMARY KEY(mission,team));
         CREATE TABLE IF NOT EXISTS presence(token TEXT, tab TEXT, seen REAL, PRIMARY KEY(token,tab));
         CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, player INTEGER, expires REAL);
+        CREATE TABLE IF NOT EXISTS questions(id INTEGER PRIMARY KEY, label TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS letters(id INTEGER PRIMARY KEY, title TEXT, body TEXT,
+            at INTEGER, scope TEXT, target INTEGER);
+        CREATE TABLE IF NOT EXISTS receipts(letter INTEGER, player INTEGER, PRIMARY KEY(letter,player));
+        CREATE TABLE IF NOT EXISTS chat(id INTEGER PRIMARY KEY, teamId INTEGER, alias TEXT, body TEXT, at INTEGER);
         """)
         db.execute("BEGIN IMMEDIATE")
+        db.executemany("INSERT OR IGNORE INTO questions VALUES(?,?)", enumerate(DEFAULT_QUESTIONS))
+        if "room" not in {r[1] for r in db.execute("PRAGMA table_info(presence)")}:
+            db.execute("ALTER TABLE presence ADD COLUMN room TEXT DEFAULT 'salon'")
+        if "organizerId" not in {r[1] for r in db.execute("PRAGMA table_info(teams)")}:
+            db.execute("ALTER TABLE teams ADD COLUMN organizerId INTEGER")
+            # Earlier versions did not record who invited whom.
+            db.execute("""UPDATE teams SET organizerId=(SELECT MIN(id) FROM players
+                          WHERE teamId=teams.id AND confirmed=1)""")
         if not db.execute("SELECT 1 FROM players").fetchone():
             code = new_code()
             db.execute("INSERT INTO players(name,code,admin) VALUES('Linda',?,1)", (digest(code),))
@@ -78,6 +93,57 @@ def missions(q, admin=False):
     now = int(time.time()*1000)
     return [dict(row, done=[d[0] for d in q("SELECT team FROM done WHERE mission=?", (row["id"],))])
             for row in q("SELECT * FROM missions WHERE ? OR at<=? ORDER BY at,id", (admin,now))]
+
+
+def questions(q):
+    return [r[0] for r in q("SELECT label FROM questions ORDER BY id")]
+
+
+def letters(q, uid, member, admin=False, lid=None):
+    rows = q("""SELECT l.*, r.player IS NOT NULL AS read FROM letters l
+                LEFT JOIN receipts r ON r.letter=l.id AND r.player=?
+                WHERE (? IS NULL OR l.id=?) AND
+                (? OR (at<=? AND (scope='all' OR (scope='team' AND target=?)
+                  OR (scope='player' AND target=?))))
+                ORDER BY at DESC,l.id DESC""", (uid,lid,lid,admin,int(time.time()*1000),member,uid))
+    return [dict(row, read=bool(row['read'])) for row in rows]
+
+
+def chat(q, member, admin=False):
+    return [dict(row) for row in q("SELECT * FROM chat WHERE ? OR teamId=? ORDER BY id", (admin,member))]
+
+
+def save_questions(q, labels):
+    check(isinstance(labels,list) and len(labels)==3, "Vul drie vragen in.")
+    labels = [string(label,250) for label in labels]
+    changed = [i for i, old in enumerate(questions(q)) if labels[i]!=old]
+    if changed:
+        for index in changed:
+            q("UPDATE questions SET label=? WHERE id=?", (labels[index],index))
+        for pid, raw in q("SELECT id,answers FROM players").fetchall():
+            answers = json.loads(raw)
+            for i in changed:
+                if i < len(answers):
+                    answers[i] = ""
+            q("UPDATE players SET answers=? WHERE id=?", (json.dumps(answers),pid))
+
+
+def save_letter(q, data):
+    scope = data.get("scope")
+    check(scope in ("all","player","team"), "Kies de ontvanger.")
+    target = None
+    if scope != "all":
+        target = number(data.get("target"))
+        lookup = "SELECT 1 FROM teams WHERE id=?" if scope=="team" else "SELECT 1 FROM players WHERE id=?"
+        check(q(lookup,(target,)).fetchone(), "Onbekende ontvanger.")
+    values = (string(data.get("title"),150),string(data.get("body"),10000),number(data.get("at")),scope,target)
+    if data.get("id") is None:
+        return q("INSERT INTO letters(title,body,at,scope,target) VALUES(?,?,?,?,?)", values).lastrowid
+    lid = number(data["id"])
+    check(q("UPDATE letters SET title=?,body=?,at=?,scope=?,target=? WHERE id=?", (*values,lid)).rowcount,
+          "Onbekende brief.")
+    q("DELETE FROM receipts WHERE letter=?", (lid,))
+    return lid
 
 
 def api(db, route, data, token, headers):
@@ -106,13 +172,19 @@ def api(db, route, data, token, headers):
               JOIN sessions ON player=id WHERE token=? AND expires>?""", (token,now)).fetchone()
     check(me, "Log opnieuw in.", 401)
     uid, team = me["id"], me["teamId"]
+    member = team if team and q("SELECT confirmed FROM players WHERE id=?",(uid,)).fetchone()[0] else None
     if route in ('/api/pulse', '/api/away'):
         tab = string(data.get('tab'), 64)
         q("DELETE FROM presence WHERE seen<=? OR (token=? AND tab=?)",(now-20,token,tab))
         if route == '/api/away':
             return {"ok": True}
-        q("INSERT INTO presence VALUES(?,?,?)",(token,tab,now))
-    online = {row[0] for row in q("SELECT player FROM sessions JOIN presence USING(token) WHERE expires>? AND seen>?",(now,now-20))}
+        room = data.get("room","salon")
+        check(room in ("hal","salon","bibliotheek","kaart","schat","team","beheer"), "Onbekende kamer.")
+        if room in ("team","beheer"):
+            room = "privé"
+        q("INSERT INTO presence(token,tab,seen,room) VALUES(?,?,?,?)",(token,tab,now,room))
+    online = dict(q("""SELECT player,room FROM sessions JOIN presence USING(token)
+                       WHERE expires>? AND seen>? ORDER BY seen""",(now,now-20)))
     if route in ('/api/state','/api/pulse'):
         players = []
         teams = []
@@ -120,15 +192,26 @@ def api(db, route, data, token, headers):
             if p['id'] not in online and p['id'] != uid:
                 players.append(dict(id=p['id'],alias=p['alias'],online=False))
                 continue
-            item = dict(p,online=True)
+            item = dict(p,online=True,room=online.get(p["id"],"salon"))
             item["blunder"] = (json.loads(item.pop("answers")) or [""])[0]
             players.append(item)
         for t in q("SELECT * FROM teams"):
             group = q("SELECT id,confirmed FROM players WHERE teamId=?", (t["id"],)).fetchall()
             teams.append(dict(t, members=[p[0] for p in group], confirmed=[p[0] for p in group if p[1]]))
         return dict(me=dict(me, answers=json.loads(me["answers"]), admin=bool(me["admin"])),
-                    players=players, teams=teams, missions=missions(q))
-    if route == '/api/profile':
+                    players=players, teams=teams, missions=missions(q), questions=questions(q),
+                    letters=letters(q,uid,member), chat=chat(q,member))
+    if route == '/api/read':
+        lid = number(data.get("id"))
+        check(letters(q,uid,member,lid=lid), "Deze brief is niet beschikbaar.",404)
+        q("INSERT OR IGNORE INTO receipts VALUES(?,?)", (lid,uid))
+    elif route == '/api/chat':
+        check(member, "Bevestig eerst je plek in een team.",403)
+        q("INSERT INTO chat(teamId,alias,body,at) VALUES(?,?,?,?)",
+          (member, me["alias"] or me["name"], string(data.get("body"),1000), int(now*1000)))
+    elif route == '/api/profile':
+        if "questions" in data:
+            check(data["questions"]==questions(q), "De vragen zijn veranderd. Open je profiel opnieuw.",409)
         alias = string(data.get("alias"), 60)
         answers = data.get("answers")
         check(isinstance(answers,list) and len(answers)<=30)
@@ -145,7 +228,7 @@ def api(db, route, data, token, headers):
         check(isinstance(members,list) and len(members) in (1,2))
         ids = [number(i) for i in members]
         check(uid not in ids and len(set(ids))==len(ids), "Kies een andere speler.")
-        check(set(ids) <= online, "Een medeplichtige is vertrokken. Kies iemand die nog online is.",409)
+        check(set(ids) <= online.keys(), "Een medeplichtige is vertrokken. Kies iemand die nog online is.",409)
         if team:
             group = q("SELECT id,confirmed FROM players WHERE teamId=?", (team,)).fetchall()
             check(len(group)+len(ids)<=3 and any(r[0]==uid and r[1] for r in group),
@@ -153,21 +236,25 @@ def api(db, route, data, token, headers):
             tid = team
         else:
             name = string(data.get("name"), 80)
-            tid = q("INSERT INTO teams(name) VALUES(?)", (name,)).lastrowid
+            tid = q("INSERT INTO teams(name,organizerId) VALUES(?,?)", (name,uid)).lastrowid
             q("UPDATE players SET teamId=?,confirmed=1 WHERE id=?", (tid,uid))
         for pid in ids:
             changed = q("UPDATE players SET teamId=?,confirmed=0 WHERE id=? AND teamId IS NULL",
                         (tid,pid)).rowcount
             check(changed==1, "Deze speler is al bezet.",409)
-    elif route in ('/api/confirm','/api/leave','/api/done'):
+    elif route in ('/api/confirm','/api/leave','/api/decline','/api/done'):
         check(team, "Je hebt nog geen team.")
         ready = q("SELECT SUM(confirmed) FROM players WHERE teamId=?", (team,)).fetchone()[0]==3
         if route == '/api/confirm':
             q("UPDATE players SET confirmed=1 WHERE id=?", (uid,))
-        elif route == '/api/leave':
+        elif route in ('/api/leave','/api/decline'):
             check(not ready, "Dit team is al bevestigd.",409)
-            q("UPDATE players SET confirmed=0,teamId=NULL WHERE teamId=?", (team,))
-            q("DELETE FROM teams WHERE id=?", (team,))
+            check(route!='/api/decline' or not member, "Geen open uitnodiging.",409)
+            if uid == q("SELECT organizerId FROM teams WHERE id=?", (team,)).fetchone()[0]:
+                q("UPDATE players SET confirmed=0,teamId=NULL WHERE teamId=?", (team,))
+                q("DELETE FROM teams WHERE id=?", (team,))
+            else:
+                q("UPDATE players SET confirmed=0,teamId=NULL WHERE id=?", (uid,))
         else:
             check(ready, "Wacht tot iedereen het team bevestigd heeft.")
             mid = number(data.get("id"))
@@ -178,7 +265,13 @@ def api(db, route, data, token, headers):
         check(me["admin"], "Alleen voor beheer.",403)
         if route == '/api/admin':
             return dict(players=[dict(p) for p in q("SELECT id,name,alias,teamId FROM players")],
-                        missions=missions(q,True))
+                        missions=missions(q,True), questions=questions(q),
+                        letters=letters(q,uid,member,True), chat=chat(q,member,True))
+        if route == '/api/questions':
+            save_questions(q,data.get("questions"))
+            return {"ok":True}
+        if route == '/api/letter':
+            return {"ok":True, "id":save_letter(q,data)}
         if route == '/api/add':
             check(q("SELECT COUNT(*) FROM players").fetchone()[0]<15, "Alle vijftien plekken zijn bezet.",409)
             code = new_code()

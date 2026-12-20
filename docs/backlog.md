@@ -21,3 +21,11 @@ De Lead beheert prioriteit en status. Lokale implementatie goedgekeurd. De eerst
 P1–P4 lokaal gebouwd. P5 is geslaagd voor de API met 15 testspelers. Praktijkproef op een echte telefoon, fysieke camera en delen via het systeemmenu blijven open. P6 is uitgesteld. Voeg voor uitgebreide handmatige proeven een aparte oefenstand toe.
 
 P7 · Lokale panorama’s, salonportretten, missieboek, sterrenjacht, schatkist en beheerroute zijn geïntegreerd. De fysieke telefoontest staat open.
+
+## Lokaal klaar voor de familieproef
+
+- [x] Geplande brieven, lakzegel, leesstatus en kerstbel.
+- [x] Bewerkbare kerstvragen en vindbare portretten per openbare kamer.
+- [x] Uitnodiging met keuze, teamkamer en opgeslagen gesprekken met beheerinzage.
+- [x] Zes oefenmissies met afzonderlijke planning in beheer.
+- [ ] Product Owner stemt tijden en reisaanwijzingen af op het familieprogramma.

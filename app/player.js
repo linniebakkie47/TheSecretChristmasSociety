@@ -14,28 +14,28 @@ function avatar(p) {
 
 const errorBox = '<p class="error" role="alert"></p>'
 
-function profile(me) {
+function profile(me,questions) {
   const [story = '', song = '', snack = ''] = me.answers || []
   return `<form class="player-form card" id="profile">
     <h2>Jouw geheime identiteit</h2>
-    <p>Andere spelers zien je schuilnaam, foto en kerstblunder. Verzin gerust iets!</p>
+    <p>Andere spelers zien je schuilnaam, foto en je antwoord op de eerste vraag. Verzin gerust iets!</p>
     <label>Schuilnaam<input name="alias" required minlength="2" maxlength="24" placeholder="Baron Von Kerstkrans" value="${esc(me.alias || '')}"></label>
     <div id="portrait">${avatar(me)}</div>
     <label>Maak of kies een foto (optioneel)<input type="file" name="photo" accept="image/*"></label>
     <button class="secondary" type="button" id="no-photo">Gebruik de kerstboom</button>
-    <label>Kies een blunder<select id="stories">
+    <label ${questions[0]==='Jouw kerstblunder'?'':'hidden'}>Kies een blunder<select id="stories">
       <option value="">Ik schrijf er zelf een</option>
       ${blunders.map(b => `<option>${esc(b)}</option>`).join('')}
     </select></label>
-    <label>Jouw kerstblunder<textarea name="story" rows="3" maxlength="160" required>${esc(story)}</textarea></label>
-    <label>Welk kerstnummer zing jij luidkeels mee?<input name="song" required maxlength="60" value="${esc(song)}"></label>
-    <label>Welke lekkernij red jij als eerste uit de sneeuw?<input name="snack" required maxlength="60" value="${esc(snack)}"></label>
+    <label>${esc(questions[0])}<textarea name="story" rows="3" maxlength="160" required>${esc(story)}</textarea></label>
+    <label>${esc(questions[1])}<input name="song" required maxlength="60" value="${esc(song)}"></label>
+    <label>${esc(questions[2])}<input name="snack" required maxlength="60" value="${esc(snack)}"></label>
     ${errorBox}<button>Bewaar mijn profiel</button>
   </form>`
 }
 
 const img = name => 'images/collectie/'+name+'.png'
-function room(s,team){
+function room(s,team,rooms){
   const online=s.players.filter(p=>p.online)
   const offline=s.players.filter(p=>!p.online)
   const free=!team || (team.members.length<3 && team.confirmed.includes(s.me.id))
@@ -46,10 +46,10 @@ function room(s,team){
     const picture=p.photo||img(['icoon-profiel','icoon-toegang','icoon-hint','icoon-navigatie','icoon-onderzoek'][p.id%5])
     return `<button class="guest" data-guest="${p.id}" ${available?'':'disabled'}>
       <span class="cameo"><img src="${esc(picture)}" alt=""></span>
-      <strong>${esc(p.alias)}</strong><small>${tag}</small></button>`
+      <strong>${esc(p.alias)}</strong><small>${esc(rooms[p.room]?.[0]||'Privéruimte')}</small><small>${tag}</small></button>`
   }).join('')
   return `<section class="hall">
-    <div class="mantel"><img src="${img('noordster')}" alt=""><div class="kicker">✦ Het genootschap ✦</div><h1>De geheime bibliotheek</h1></div>
+    <div class="mantel"><img src="${img('noordster')}" alt=""><div class="kicker">✦ Het genootschap ✦</div><h1>Wie is waar?</h1></div>
     <div class="gathering"><p class="live"><i></i> ${online.length} online · ${s.players.length} ${s.players.length===1?'lid':'leden'}</p>
     ${s.me.admin&&online.length===1&&free?'<button data-act="control">Spelers toevoegen en codes maken</button><button class="secondary practice">Probeer de oefenkamer</button>':''}
     <p>${free&&online.length===1?'':free?'Tik op een portret om een medeplichtige te vragen.':team?.members.length===3?'Alle plekken in je team zijn gereserveerd.':'Er ligt een uitnodiging voor je klaar.'}</p>
@@ -64,14 +64,14 @@ function teamView(s, team) {
   const joined = team.confirmed.includes(s.me.id)
   return `<section class="card">
     <img class="seal" src="${img(ready?'kist-open':joined?'uitnodiging':'open-brief')}" alt="">
-    <h2>${esc(team.name)}</h2>
+    <h2>${joined?esc(team.name):'Wil je meedoen met '+esc(team.name)+'?'}</h2>
     <p>${ready ? 'Team compleet!' : 'Teamvoorstel · ' + team.confirmed.length + ' van 3 akkoord'}</p>
     ${team.members.map(id => {
       const p = s.players.find(p => p.id === id) || s.me
       return `<p class="row">${p.online?avatar(p):''} <strong>${esc(p.alias)}</strong> ${team.confirmed.includes(id) ? 'Akkoord' : 'Nog geen reactie'}</p>`
     }).join('')}
     ${ready ? '' : `${joined ? `<p>${team.members.length<3?'Kies nog één online medeplichtige.':'Even wachten op de anderen.'}</p>` : '<button data-player-action="confirm">Ik doe mee!</button>'}
-      <button class="secondary" data-player-action="leave">Teamvoorstel afwijzen</button>${errorBox}`}
+      <button class="secondary" data-player-action="${joined?'leave':'decline'}">${!joined?'Nee, bedankt':team.organizerId===s.me.id?'Teamvoorstel intrekken':'Team verlaten'}</button>${errorBox}`}
   </section>`
 }
 
@@ -152,7 +152,7 @@ export function bindPlayer(s) {
       error.textContent = 'Vul alle kerstvragen in.'
       return
     }
-    submit(save, error, 'profile', {alias:fields.alias.value.trim(), photo, answers})
+    submit(save, error, 'profile', {alias:fields.alias.value.trim(), photo, answers,questions:s.questions})
   }
   }
 
@@ -167,7 +167,7 @@ export function invite(s,id){
     const team=s.teams.find(x=>x.id===s.me.teamId)
     dialog.innerHTML=`<form><img class="seal" src="${img('uitnodiging')}" alt="">
       <h2 id="guestName">${esc(p.alias)}</h2>
-      <p>${p.blunder?'“'+esc(p.blunder)+'”':'Deze agent houdt de kerstblunder nog geheim.'}</p>
+      <p>${p.blunder?'“'+esc(p.blunder)+'”':'Deze agent heeft nog geen antwoord gedeeld.'}</p>
       ${team?`<p>Laatste plek in ${esc(team.name)}</p>`:'<label>Jullie teamnaam<input name="teamName" maxlength="30" required value="De Scheve Pieken"></label>'}
       ${errorBox}<button>Verstuur uitnodiging</button><button type="button" class="secondary">Annuleren</button></form>`
     dialog.querySelector('.secondary').onclick=()=>dialog.close()
@@ -187,7 +187,7 @@ function bindTeamButtons(){
     button.onclick = () => {
       const {playerAction, id} = button.dataset
       if (playerAction === 'done' && !confirm('Deze missie afronden voor het hele team?')) return
-      if (playerAction === 'leave' && !confirm('Het teamvoorstel voor alle drie de spelers annuleren?')) return
+      if (playerAction === 'leave' && !confirm(button.textContent+'?')) return
       const error = button.closest('.card')?.querySelector('.error') || button.nextElementSibling
       submit(button, error, playerAction, id ? {id:Number(id)} : {})
     }

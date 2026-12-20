@@ -1,11 +1,13 @@
+import {inbox,sealed,openMail,renderChat,chatRoom} from './post.js'
 import {playIntro,soundtrack} from './film.js'
 import {panorama} from './panorama.js'
 import {room,teamView,profile,missions,bindPlayer,invite} from './player.js'
 import {esc,notify} from './common.js'
 
 const rooms={
+ team:['Teamkamer',.5,[[.5,.67,'chat','Teamgesprek'],[.95,.48,'salon','Salon'],[.5,.5,'fire'],[.5,.35,'book','Missieboek']]],
  hal:['Ontvangsthal',.5,[
-  [.50,.40,'salon','Naar de salon'],[.50,.706,'letter','De brief'],[.925,.475,'bibliotheek','Bibliotheek'],[.038,.55,'kaart','Kaartenkamer'],[.32,.42,'profile','Dossier'],[.715,.435,'beheer','Werkkamer']]],
+  [.50,.40,'salon','Naar de salon'],[.50,.65,'post','Brievenbus'],[.925,.475,'bibliotheek','Bibliotheek'],[.038,.55,'kaart','Kaartenkamer'],[.32,.42,'profile','Dossier'],[.715,.435,'beheer','Werkkamer']]],
  salon:['Salon',.50,[[.94,.45,'bibliotheek','Bibliotheek'],[.50,.72,'people','Gastenboek'],[.065,.48,'hal','Ontvangsthal'],[.50,.55,'fire']]],
  bibliotheek:['Bibliotheek',.50,[[.5,.686,'book','Missieboek'],[.227,.5,'kaart','Kaartenkamer'],[.92,.47,'salon','Salon'],[.38,.575,'profile','Dossier'],[.5,.54,'fire']]],
  kaart:['Kaartenkamer',.50,[[.50,.69,'map','Landkaart'],[.52,.40,'scope','Telescoop'],[.94,.45,'schat','Schatkamer'],[.07,.5,'bibliotheek','Bibliotheek']]],
@@ -17,11 +19,11 @@ const img=name=>'images/collectie/'+name+'.png'
 const picture=name=>`<img class="illustration" src="${img(name)}" alt="">`
 const action=(id,label)=>`<button data-act="${id}">${label}</button>`
 let audio
-function chime(){
+function chime(bell=false){
  try{
   audio??=new AudioContext()
   audio.resume()
-  for(const [i,hz] of [660,988,1320].entries()){
+  for(const [i,hz] of (bell?[1318,1976,2637,1760,2637]:[660,988,1320]).entries()){
    const t=audio.currentTime+i*.09,g=audio.createGain(),o=audio.createOscillator()
    o.frequency.value=hz;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.043,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.72)
    o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.75)
@@ -30,6 +32,7 @@ function chime(){
 }
 
 export function explore(root,state,practice,manage,exit){
+ let joined=false,unread=false,lastMail='',asked=null
  let current='hal',sound=false,team,online,canAdd,prevCount=0
  const key='noordster-v1-'+state.me.id
  const found=new Set()
@@ -56,18 +59,20 @@ export function explore(root,state,practice,manage,exit){
  const tool=(id,image,title)=>`<button data-act="${id}"><img src="${img(image)}" alt="">${title}</button>`
  function place(){
   const spots=rooms[current][2].filter(x=>x[2]!=='beheer'||state.me.admin)
-  let html=spots.map(([u,v,id,label])=>id==='fire'?`<span class="fire" data-u="${u}" data-v="${v}"></span>`:
+  let html=spots.map(([u,v,id,label])=>
+   id==='post'?`<button class="hot mailbox ${unread?'new':''}" data-u="${u}" data-v="${v}" data-act="post"><img src="images/brievenbus.png" alt=""><b>Brievenbus</b></button>`:
+   id==='fire'?`<span class="fire" data-u="${u}" data-v="${v}"></span>`:
    `<button class="hot" data-u="${u}" data-v="${v}" data-act="${id}"><span class="spark" aria-hidden="true">✦</span><b>${label}</b></button>`).join('')
   if(stars[current]&&!found.has(current)){
    const [u,v]=stars[current]
    html+=`<button class="hot star" data-u="${u}" data-v="${v}" data-act="star" aria-label="Verborgen ster oppakken"><span class="spark">✧</span></button>`
   }
-  if(current==='salon'){
-   const guests=online.filter(p=>p.id!==state.me.id)
+  if(current!=='team'&&current!=='beheer'){
+   const guests=online.filter(p=>p.id!==state.me.id&&p.room===current)
    const slots=[0,-1,1,-2,2,-3,3,-4,4,-5,5,-6,6,-7]
    guests.forEach((p,i)=>{
     const u=.5+slots[i]*.068
-    const v=i%3===0 ? .36 : .335
+    const v=current==='salon'?.34:.27
     html+=`<button class="hot person" data-u="${u}" data-v="${v}" data-act="guest-${p.id}" aria-label="${esc(p.alias)} ${free(p)?'uitnodigen':'bekijken'}"><img src="${esc(p.photo||img('icoon-profiel'))}" alt=""><b>${esc(p.alias)}</b></button>`
    })
   }
@@ -79,23 +84,39 @@ export function explore(root,state,practice,manage,exit){
   online=state.players.filter(p=>p.online)
   canAdd=!team||(team.members.length<3&&team.confirmed.includes(state.me.id))
   const pending=team&&!team.confirmed.includes(state.me.id)
+  joined=!!team&&!pending
+  if(!pending)asked=null
+  if(current==='team'&&!joined)return enter('hal')
+  const mail=state.letters.filter(m=>!m.read)
+  const signal=mail.map(m=>m.id).join(',')
+  if(sound&&signal&&signal!==lastMail&&mail.some(m=>!lastMail.split(',').includes(String(m.id))))chime(true)
+  lastMail=signal
   postMark=JSON.stringify([team?.id,team?.confirmed.length,team?.confirmed.length===3?state.missions.map(m=>[m.id,m.at]):[]])
   q('.tools').innerHTML=tool('routes','noordster','Kamers')+tool('profile','icoon-profiel','Profiel')+tool('people','icoon-team',pending?'Uitnodiging!':online.length+' online')+tool('post','icoon-berichten','Post')+tool('inventory','icoon-inventaris',found.size+'/3 sterren')
-  q('[data-act=post]').classList.toggle('new',postMark!==seen)
-  q('h1').textContent=rooms[current][0]
+  unread=!!mail.length||!!team&&postMark!==seen
+  const postButton=q('.tools [data-act=post]')
+  postButton.classList.toggle('new',unread)
+  postButton.setAttribute('aria-label',unread?'Post · nieuwe berichten':'Post')
+  q('h1').textContent=current==='team'?team.name:rooms[current][0]
   guide(pending?'Je bent uitgenodigd! Tik op Uitnodiging.':({
-   hal:'Veeg om rond te kijken · Tik op een lichtje',
+   team:'Tik op de tafel om je team te schrijven.',
+   hal:unread?'Nieuwe post! Tik op de brievenbus.':'Veeg om rond te kijken · Tik op een lichtje',
    bibliotheek:'Zoek het open boek bij de haard.',
-   salon:online.length>1?'Tik op een portret · Veeg voor meer gasten':'Nog niemand anders bij het haardvuur.',
+   salon:online.some(p=>p.room==='salon'&&p.id!==state.me.id)?'Tik op een portret · Veeg voor meer gasten':'Nog niemand anders bij het haardvuur.',
    kaart:'Kijk door de telescoop of bekijk de kaart.',
    schat:'Drie verborgen sterren openen de kist.',
    beheer:'Tik op het bureau voor het beheer.'
   })[current])
-  if(team?.confirmed.length===3&&prevCount<3)guide('Team compleet! Zoek het boek in de bibliotheek.')
+  if(current!=='team'&&team?.confirmed.length===3&&prevCount<3)guide('Team compleet! Zoek het boek in de bibliotheek.')
   prevCount=team?.confirmed.length||0
   place()
+  if(pending&&asked!==team.id&&!root.querySelector('dialog[open]')){
+   asked=team.id
+   perform('people')
+  }
  }
  function enter(id){
+  if(id==='team'&&!joined)return
   if(id==='beheer'&&!state.me.admin)return
   sheet.close();current=id;turn.value=rooms[id][1]
   stage.classList.remove('enter');void stage.offsetWidth;stage.classList.add('enter')
@@ -107,7 +128,7 @@ export function explore(root,state,practice,manage,exit){
   if(!sheet.open)sheet.showModal()
   sheet.scrollTop=0
  }
- const list=()=>Object.entries(rooms).filter(([id])=>id!=='beheer'||state.me.admin).map(([id,[label]])=>`<button class="route" data-act="${id}" aria-current="${id===current}"><img src="images/kamers/${id}.png" alt="">${label}</button>`).join('')
+ const list=()=>Object.entries(rooms).filter(([id])=>id==='team'?joined:id!=='beheer'||state.me.admin).map(([id,[label]])=>`<button class="route" data-act="${id}" aria-current="${id===current}"><img src="images/kamers/${id}.png" alt="">${id==="team"?"Team · "+esc(team.name):label}</button>`).join('')
  const inventory=()=>show('Sterrenjacht · '+found.size+'/3',picture('artefact')+'<p>Zoek drie kleine sterren zonder naam. Veeg langs de muren en tik op de fonkeling.</p>'+Object.keys(stars).map((id,i)=>action(id,(found.has(id)?'★ ':'☆ ')+['Bij de kerstboom','Tussen de boeken','Op de wandkaart'][i])).join('')+action('schat','Ga naar de schatkist'))
  function perform(id){
   if(id==='sound'){
@@ -115,13 +136,18 @@ export function explore(root,state,practice,manage,exit){
    b.setAttribute('aria-pressed',String(sound));b.setAttribute('aria-label',sound?'Geluid uitzetten':'Geluid aanzetten');b.textContent=sound?'♫':'♪'
    soundtrack(sound);notify(sound?'Kerstmuziek aan':'Kerstmuziek uit')
   }
-  if(sound)chime()
+  if(sound)chime(id==='post'||id==='sound'&&unread)
+  if(id.startsWith('mail-')){
+   const m=state.letters.find(m=>m.id===Number(id.slice(5)))
+   if(m)openMail(show,m,action,paint)
+   return
+  }
   if(Object.hasOwn(rooms,id))return enter(id)
   if(id.startsWith('guest-')){
    const p=online.find(p=>p.id===Number(id.slice(6)))
    if(!p)return
    if(free(p))invite(state,p.id)
-   else show(p.alias,'<p>'+esc(p.blunder||'De blunder is nog geheim.')+'</p>'+action('people','Bekijk de teams'))
+   else show(p.alias,'<p>'+esc(p.blunder||'Deze speler heeft nog geen antwoord gedeeld.')+'</p>'+action('people','Bekijk de teams'))
    return
   }
   switch(id){
@@ -131,20 +157,18 @@ export function explore(root,state,practice,manage,exit){
    case 'post':
     seen=postMark
     if(!practice)localStorage.setItem(postKey,seen)
-    q('[data-act=post]').classList.remove('new')
-    show('Mijn post',picture('open-brief')+
-      (team?action('people',team.confirmed.includes(state.me.id)?esc(team.name)+' · '+team.confirmed.length+' van 3 akkoord':'Uitnodiging voor '+esc(team.name)):'')+
-      (team?.confirmed.length===3?state.missions.map(m=>action('book',esc(m.title)+(m.done.includes(team.id)?' · Klaar':''))).join(''):'')+
-      action('letter','De brief van het genootschap')+action('intro','Bekijk de introfilm')+
-      '<p class="muted">Teamuitnodigingen en vrijgegeven missies verschijnen hier zodra je de app opent. Er worden geen berichten naar je telefoon verstuurd.</p>')
+    show('Mijn post',inbox(state,team,joined,action))
+    paint()
     break
-   case 'menu':show('Het genootschap',action('intro','▷ Introfilm · 1 minuut')+action('routes','Alle kamers')+action('people','Spelers en mijn team')+action('profile','Mijn dossier')+action('book','Missies')+(state.me.admin?action('control','Beheer')+'<button class="practice">Probeer de oefenkamer</button>':'')+action('exit',practice?'Oefenkamer sluiten':'Uitloggen'));break
+   case 'chat':if(joined)chatRoom(show,state,team,practice);break
+   case 'menu':show('Het genootschap',action('intro','▷ Introfilm · 1 minuut')+action('routes','Alle kamers')+(joined?action('team','Teamkamer · '+esc(team.name)):'')+action('people','Spelers en mijn team')+action('profile','Mijn dossier')+action('book','Missies')+(state.me.admin?action('control','Beheer')+'<button class="practice">Probeer de oefenkamer</button>':'')+action('exit',practice?'Oefenkamer sluiten':'Uitloggen'));break
    case 'exit':exit();break
    case 'control':if(state.me.admin)manage();break
    case 'routes':show('Kies een kamer',list()+'<h3>In deze kamer</h3>'+rooms[current][2].filter(x=>x[3]&&!rooms[x[2]]).map(x=>action(x[2],x[3])).join(''));break
-   case 'profile':show('Mijn dossier',profile(state.me));break
-   case 'people':show('Gastenboek',(team?teamView(state,team):'')+room(state,team)+action('salon','Ga naar de salon'));break
-   case 'letter':show('Een brief voor jou',picture('open-brief')+`<div class="story">Beste ${esc(state.me.alias||state.me.name)},<br><br>De Noordster is in drie stukken gebroken. Zoek twee medeplichtigen in de salon. Het open boek in de bibliotheek vertelt jullie wat er op het programma staat.<br><br>Volg de sterren bij de boom, de boeken en de wandkaart. De schatkist wacht.</div>`+action('salon','Naar de salon'));break
+   case 'profile':show('Mijn dossier',profile(state.me,state.questions));break
+   case 'people':show('Gastenboek',(team?teamView(state,team):'')+(joined?action('team','Teamkamer · '+esc(team.name)):'')+room(state,team,rooms)+action('salon','Ga naar de salon'));break
+   case 'letter':sealed(show,'Het genootschap',()=>perform('welcome'));break
+   case 'welcome':show('Een brief voor jou',picture('open-brief')+`<div class="story">Beste ${esc(state.me.alias||state.me.name)},<br><br>De Noordster is in drie stukken gebroken. Zoek twee medeplichtigen in de kamers. Het open boek in de bibliotheek vertelt jullie wat er op het programma staat.<br><br>Volg de sterren bij de boom, de boeken en de wandkaart. De schatkist wacht.</div>`+action('salon','Naar de salon'));break
    case 'book':show('Het missieboek',team?.confirmed.length===3?missions(state.missions,team):picture('icoon-slot')+'<p>Het boek gaat open als drie spelers hun team hebben bevestigd.</p>'+action('people','Vind je teamgenoten'));break
    case 'map':show('De geheime kaart',picture('kaart')+'<p>Volg de gouden ster. De eindbestemming blijft nog geheim.</p>'+list());break
    case 'scope':show('Door de telescoop',picture('overwinning')+'<p>De Noordster wijst naar een kaart aan de muur. Zoek rechts van de telescoop.</p>');break
@@ -158,6 +182,11 @@ export function explore(root,state,practice,manage,exit){
  root.addEventListener('click',clicked);window.addEventListener('keydown',keys)
  enter('hal')
  return {
+  location:()=>current,
+  incoming(s){
+   if(s.me.teamId===state.me.teamId)renderChat(s.chat)
+   else if(q('#conversation'))sheet.close()
+  },
   update(s,quiet){
    state=s
    if(!quiet)sheet.close()

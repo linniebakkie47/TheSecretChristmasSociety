@@ -5,6 +5,7 @@ import socket
 import subprocess
 import sys
 import time
+from contextlib import contextmanager
 from http.cookiejar import CookieJar
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -85,19 +86,38 @@ def play(base, code):
     guest.call('away', {'tab':'second'})
     admin.call('team', {'name':'Offline', 'members':ids[1:3]}, reject=True)
     guest.call('pulse', {'tab':'main'})
+    for room in ('bibliotheek', 'kaart', 'schat', 'team', 'beheer', 'hal', 'salon'):
+        guest.call('pulse', {'tab': 'main', 'room': room})
+        seen = next(p for p in admin.state()['players'] if p['id'] == ids[1])
+        assert seen['room'] == ('privé' if room in ('team', 'beheer') else room)
     print('Online, offline, twee tabbladen en blokkeren van offline uitnodigingen gecontroleerd')
     admin.call('team', {'name':'Proef', 'members': [ids[1]]})
     guest.call('team', {'members':[ids[3]]},reject=True)
+    guest.call('chat', {'body': 'Nog niet bevestigd'}, reject=True)
+    guest.call('decline', {})
+    assert guest.state()['me']['teamId'] is None
+    assert admin.state()['teams'][0]['members'] == [ids[0]]
+    admin.call('team', {'members': [ids[1]]})
     guest.call('confirm',{})
+    guest.call('chat', {'body': 'Eerste overleg'})
+    assert admin.state()['chat'][-1]['body'] == 'Eerste overleg'
     admin.call('team', {'members':[ids[2]]})
     assert len(guest.state()['teams'][0]['members'])==3
     admin.call('team', {'members':[ids[3]]},reject=True)
+    assert not players[2].state()['chat']
     guest.call('leave', {})
+    assert set(admin.state()['teams'][0]['members']) == {ids[0], ids[2]}
+    admin.call('leave', {})
+    assert players[2].state()['me']['teamId'] is None
     assert guest.state()['me']['teamId'] is None
     for i in range(0, 15, 3):
         leader = players[i]
         leader.call('team', {'name': f'Trio {i}', 'members': ids[i+1:i+3]})
         if i == 0:
+            group = {'title': 'Trio', 'body': 'Samen', 'at': int(time.time() * 1000),
+                     'scope': 'team', 'target': leader.state()['me']['teamId']}
+            admin.call('letter', group)
+            assert 'Trio' not in inbox(guest)
             players[3].call('team', {'name': 'Overlap', 'members': [ids[1], ids[4]]}, reject=True)
         for invited in players[i+1:i+3]:
             invited.call('confirm', {})
@@ -109,6 +129,27 @@ def play(base, code):
     assert len(roster) == 15 and len({p['teamId'] for p in roster}) == 5
     assert all('answers' not in p for p in roster)
     print('Vijf bevestigde trio’s en beheeroverzicht gecontroleerd')
+
+    questions = guest.state()['questions']
+    updated = [questions[0], 'Welke kleur kies je?', questions[2]]
+    guest.call('questions', {'questions': updated}, reject=True)
+    admin.call('questions', {'questions': updated})
+    assert guest.state()['questions'] == admin.call('admin')['questions'] == updated
+    assert guest.state()['me']['answers'] == ['Blunder 1', '', 'Winter']
+    profile = {'alias': 'Ster 1', 'photo': '', 'answers': ['Blunder 1', 'Rood', 'Winter']}
+    guest.call('profile', dict(profile, questions=questions), reject=409)
+    guest.call('profile', dict(profile, questions=updated))
+    assert guest.state()['me']['answers'] == profile['answers']
+    print('Gewijzigde vragen en verouderde profielversies gecontroleerd')
+
+    outsider = players[3]
+    guest.call('chat', {'body': 'Overleg met mijn trio'})
+    outsider.call('chat', {'body': 'Overleg met ander trio'})
+    assert [c['body'] for c in players[2].state()['chat']] == ['Overleg met mijn trio']
+    assert [c['body'] for c in outsider.state()['chat']] == ['Overleg met ander trio']
+    assert {'Overleg met mijn trio', 'Overleg met ander trio'} <= {
+        c['body'] for c in admin.call('admin')['chat']}
+    print('Teamgesprekken en afzonderlijk beheeroverzicht gecontroleerd')
 
     now = int(time.time() * 1000)
     first = {'title': 'Eerste', 'body': 'Samen spelen', 'at': now - 1000}
@@ -132,33 +173,70 @@ def play(base, code):
     assert set(admin.call('admin')['missions'][1]['done']) == {p['teamId'] for p in roster}
     print('Twee missies, herplanning, vrijgave en gedeelde voortgang gecontroleerd')
 
+    common = {'title': 'Algemeen', 'body': 'Samen', 'at': now, 'scope': 'all', 'target': None}
+    private = dict(common, title='Persoonlijk', scope='player', target=ids[1])
+    future = dict(common, title='Later', at=now + 600000)
+    guest.call('letter', common, reject=True)
+    for letter in (common, private, future):
+        admin.call('letter', letter)
+    letters = {item['title']: item['id'] for item in admin.call('admin')['letters']}
+    assert set(letters) == {'Algemeen', 'Trio', 'Persoonlijk', 'Later'}
+    assert set(inbox(guest)) == {'Algemeen', 'Trio', 'Persoonlijk'}
+    assert set(inbox(players[2])) == {'Algemeen', 'Trio'}
+    assert set(inbox(outsider)) == {'Algemeen'}
+    for title in ('Trio', 'Persoonlijk', 'Later'):
+        outsider.call('read', {'id': letters[title]}, reject=404)
+    guest.call('read', {'id': letters['Algemeen']})
+    assert inbox(guest)['Algemeen'] and not inbox(players[2])['Algemeen']
+    admin.call('letter', dict(future, id=letters['Later'], at=now))
+    assert 'Later' in inbox(outsider)
+    print('Gerichte brieven, leesstatus en herplanning gecontroleerd')
+    return replacement, updated
+
+
+def inbox(player):
+    return {item['title']: item['read'] for item in player.state()['letters']}
+
+
+@contextmanager
+def serve(root):
+    with socket.socket() as sock:
+        sock.bind(('127.0.0.1', 0))
+        port = sock.getsockname()[1]
+    with subprocess.Popen([sys.executable, 'server.py', str(port)], cwd=root) as server:
+        try:
+            for _ in range(100):
+                if server.poll() is not None:
+                    raise RuntimeError('Testserver onverwacht gestopt')
+                try:
+                    with socket.create_connection(('127.0.0.1', port), timeout=1):
+                        if (root / 'beheer-code.txt').exists():
+                            break
+                except ConnectionRefusedError:
+                    pass
+                time.sleep(0.05)
+            else:
+                raise TimeoutError('Testserver niet bereikbaar')
+            yield f'http://127.0.0.1:{port}'
+        finally:
+            server.terminate()
+
 
 def run():
     with TemporaryDirectory() as temp:
         root = Path(temp)
         shutil.copy(ROOT / 'server.py', root)
         shutil.copytree(ROOT / 'app', root / 'app', symlinks=True)
-        with socket.socket() as sock:
-            sock.bind(('127.0.0.1', 0))
-            port = sock.getsockname()[1]
-        base = f'http://127.0.0.1:{port}'
-        with subprocess.Popen([sys.executable, 'server.py', str(port)], cwd=root) as server:
-            try:
-                for _ in range(100):
-                    if server.poll() is not None:
-                        raise RuntimeError('Testserver onverwacht gestopt')
-                    try:
-                        with socket.create_connection(('127.0.0.1', port), timeout=1):
-                            if (root / 'beheer-code.txt').exists():
-                                break
-                            time.sleep(0.05)
-                    except ConnectionRefusedError:
-                        time.sleep(0.05)
-                else:
-                    raise TimeoutError('Testserver niet bereikbaar')
-                play(base, (root / 'beheer-code.txt').read_text().strip())
-            finally:
-                server.terminate()
+        with serve(root) as base:
+            code, questions = play(base, (root / 'beheer-code.txt').read_text().strip())
+        with serve(root) as base:
+            guest = Player(base)
+            guest.call('login', {'code': code})
+            state = guest.state()
+            assert state['questions'] == questions
+            assert state['chat'][-1]['body'] == 'Overleg met mijn trio'
+            assert inbox(guest) == {'Algemeen': True, 'Trio': False, 'Persoonlijk': False, 'Later': False}
+            print('Opslag van vragen, teamgesprek, brieven en leesstatus na herstart gecontroleerd')
 
 
 if __name__ == '__main__':

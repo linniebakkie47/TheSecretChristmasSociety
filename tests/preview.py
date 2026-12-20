@@ -21,7 +21,7 @@ for name in ["visuele-identiteit", "mobiele-interface"]:
             assert response.read() == source.read()
 print("Beide ontwerpbladen laden correct")
 from pathlib import Path
-for name in ['common.js','player.js','admin.js','explore.js','panorama.js','practice.js','film.js']:
+for name in ['common.js','player.js','admin.js','explore.js','panorama.js','practice.js','film.js','post.js','mission-ideas.js']:
     with urlopen(base+name) as r:
         assert 'javascript' in r.headers.get_content_type()
 with urlopen(base+'huisstijl.html') as r:
@@ -32,11 +32,13 @@ for image in images:
     assert image.name in page
     with urlopen(base+'images/collectie/'+image.name) as r:
         assert r.read(8)==b'\x89PNG\r\n\x1a\n'
-for room in ['hal','salon','bibliotheek','kaart','schat','beheer']:
+with urlopen(base+'images/brievenbus.png') as r:
+    assert r.headers.get_content_type()=='image/png'
+for room in ['hal','salon','bibliotheek','kaart','schat','beheer','team']:
     with urlopen(base+'images/kamers/'+room+'.png') as r:
         header = r.read(24)
         assert int.from_bytes(header[16:20],'big') == 2*int.from_bytes(header[20:24],'big')
-print('38 afbeeldingen, 6 panorama’s en 7 scripts gecontroleerd')
+print('38 afbeeldingen, 7 panorama’s en 9 scripts gecontroleerd')
 from urllib.request import Request
 for file in ['noordster.m4a','operatie-noordpool.mp4']:
     with urlopen(Request(base+'media/'+file,headers={'Range':'bytes=0-31'})) as r:
