@@ -12,6 +12,7 @@ function profile(me,questions) {
   const [story = '', song = '', snack = ''] = me.answers || []
   return `<form class="player-form card" id="profile">
     <div class="kicker">✦ Lid van het genootschap ✦</div>
+    <p>De Noordster is in drie stukken gebroken. Pas als jullie haar samen herstellen, kan het feest beginnen. Vul je dossier in en zoek de verrekijker in de Kaartenkamer.</p>
     <div class="portraitRow">
       <div id="cameoPhoto">${avatar(me)}</div>
       <div><label class="choosePhoto">Kies een foto<input type="file" name="photo" accept="image/*"></label>

@@ -6,10 +6,13 @@ export function openingMission(s,team){
  const invited=team&&!team.confirmed.includes(s.me.id)
  const message=ready?'Drie speurders, één team! In jullie teamkamer kunnen jullie overleggen.':invited?'Je hebt een uitnodiging van '+esc(team.name)+'. Kies of je mee wilt doen.':team?.members.length===3?'Alle uitnodigingen zijn verstuurd. Jullie team is compleet zodra iedereen bevestigt.':team?'Nodig nog een online speler uit. Alle drie de teamleden moeten akkoord zijn.':'Zoek twee medeplichtigen. Tik op een online portret in het gastenboek, verzin een teamnaam en nodig de ander uit. Nog niemand online? Schrijf alvast een kerstgroet.'
  return `<section class="card openingTask"><div class="kicker">Missie 1 · ${ready?'Geslaagd':'Nu beschikbaar'}</div>
+ <p class="story">De komende dagen heeft elk van de vijf teams een taak. Deel jullie aanwijzingen en vind op Tweede Kerstdag samen de drie stukken van de Noordster. Pas als ze weer heel is, kan het feest beginnen.</p>
  <h3>Vind je twee medeplichtigen</h3>
  <p>${message}</p><p><strong>${count} van 3 bevestigd</strong>${team?' · '+esc(team.name):''}</p>
  <button data-act="${ready?'team':'people'}">${ready?'Naar onze teamkamer':invited?'Bekijk de uitnodiging':'Open het gastenboek'}</button>
  ${!ready?'<button class="secondary" data-act="greetings">Schrijf een kerstgroet</button>':''}
+ <p>Wat gebeurde er vannacht? Zoek de gouden vonk bij de verrekijker in de Kaartenkamer.</p>
+ <button class="secondary" data-act="kaart">Naar de Kaartenkamer</button>
  ${!ready&&!s.subscribed?'<button class="secondary" data-act="bell">🔔 Kerstbel en installatie</button>':''}</section>`
 }
 

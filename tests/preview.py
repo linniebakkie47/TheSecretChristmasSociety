@@ -40,7 +40,7 @@ for room in ['hal','salon','bibliotheek','kaart','schat','beheer','team']:
         assert int.from_bytes(header[16:20],'big') == 2*int.from_bytes(header[20:24],'big')
 print('38 afbeeldingen, 7 panorama’s en 14 scripts gecontroleerd')
 from urllib.request import Request
-for file in ['noordster.m4a','operatie-noordpool.mp4']:
+for file in ['noordster.m4a','operatie-noordpool.mp4','verrekijker.mp4']:
     with urlopen(Request(base+'media/'+file,headers={'Range':'bytes=0-31'})) as r:
         assert r.status==206 and r.read()[4:8]==b'ftyp'
 print('Audio en video ondersteunen deelverzoeken')

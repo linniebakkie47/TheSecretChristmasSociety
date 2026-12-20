@@ -24,7 +24,7 @@ Na het inloggen opent de geheime bibliotheek direct. Ook zonder profiel kunnen s
 
 ## Panorama-avontuur
 
-De speler begint in de ontvangsthal. De verzegelde brief vertelt hoe de verdwenen Noordster terugkeert. De salon bevat de online portretten en het gastenboek. In de bibliotheek staat het missieboek voor bevestigde trio's. De kaartenkamer geeft een aanwijzing via de telescoop. Zoek drie lichtsporen in de hal, bibliotheek en kaartenkamer om de schatkist te openen. Deze individuele proef loopt naast het geplande teamspel. De kaarten zijn fictief. Alleen de beheerder kan via de werkkamer het commandocentrum openen.
+De speler begint in de ontvangsthal. De brief vertelt dat de Noordster in drie stukken is gebroken. Pas na het gezamenlijke herstel op Tweede Kerstdag begint het feest. De salon bevat de online portretten en het gastenboek. Missie 1 is direct beschikbaar en slaagt bij drie bevestigde spelers. Daarna verschijnen de geplande opdrachten in het missieboek. Het dossier, de brief en missie 1 verwijzen naar de verrekijker in de Kaartenkamer. De korte film en de tekst erna geven de aanleiding en een hint. Kijken is vrijwillig en levert geen lichtspoor op. Zoek drie lichtsporen in de hal, bibliotheek en kaartenkamer om de schatkist te openen. Deze individuele proef loopt naast het geplande teamspel. De kaarten zijn fictief. Alleen de beheerder kan via de werkkamer het commandocentrum openen.
 
 ## Introfilm en berichten
 

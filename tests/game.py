@@ -119,7 +119,9 @@ def play(base, code):
             admin.call('letter', group)
             assert 'Trio' not in inbox(guest)
             players[3].call('team', {'name': 'Overlap', 'members': [ids[1], ids[4]]}, reject=True)
-        for invited in players[i+1:i+3]:
+        for count, invited in enumerate(players[i+1:i+3], start=1):
+            pending = next(t for t in leader.state()['teams'] if t['id'] == leader.state()['me']['teamId'])
+            assert len(pending['confirmed']) == count
             invited.call('confirm', {})
         team_id = leader.state()['me']['teamId']
         team = next(t for t in leader.state()['teams'] if t['id'] == team_id)
@@ -167,7 +169,10 @@ def play(base, code):
     # Single pixel JPEG, never a player upload.
     photo = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAAP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AP//Z'
     guest.call('profile',dict(profile,photo=photo,questions=updated))
-    assert guest.state()['me']['photo']==photo
+    returning=Player(base)
+    returning.call('login', {'code': replacement})
+    saved=returning.state()['me']
+    assert saved['photo']==photo and saved['alias']==profile['alias'] and saved['answers']==profile['answers']
     guest.call('guestbook',{'body':'Prettige feestdagen!'})
     greeting=outsider.state()['notes'][0]
     assert greeting['body']=='Prettige feestdagen!' and greeting['alias']=='Ster 1'

@@ -31,7 +31,11 @@ function start(){
 replay.onclick=start
 movie.onplaying=()=>{replay.hidden=true}
 movie.onerror=()=>{replay.textContent='Film niet geladen · opnieuw proberen';replay.hidden=false}
-export function playIntro(onClose){
+export function playIntro(onClose,scope=false){
+ const src=scope?'media/verrekijker.mp4':'media/operatie-noordpool.mp4'
+ if(movie.getAttribute('src')!==src)movie.src=src
+ movie.setAttribute('aria-label',scope?'Door de verrekijker · De breuk':'Introfilm Operatie Noordpool')
+ replay.textContent='▷ Start de film met geluid'
  finish=typeof onClose==='function'?onClose:null
  music.pause()
  dialog.showModal()

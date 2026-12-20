@@ -15,7 +15,7 @@ const rooms={
   [.50,.40,'salon','Naar de salon'],[.50,.65,'post','Brievenbus'],[.925,.475,'bibliotheek','Bibliotheek'],[.038,.55,'kaart','Kaartenkamer'],[.275,.58,'board','Activiteitenbord'],[.24,.4,'profile','Dossier'],[.60,.51,'gallery','Kerstgalerij'],[.78,.41,'beheer','Werkkamer']]],
  salon:['Salon',.50,[[.94,.45,'bibliotheek','Bibliotheek'],[.50,.72,'people','Gastenboek'],[.065,.48,'hal','Ontvangsthal'],[.50,.55,'fire']]],
  bibliotheek:['Bibliotheek',.50,[[.5,.686,'book','Missieboek'],[.227,.5,'kaart','Kaartenkamer'],[.92,.47,'salon','Salon'],[.38,.575,'profile','Dossier'],[.5,.54,'fire']]],
- kaart:['Kaartenkamer',.50,[[.50,.69,'map','Landkaart'],[.52,.40,'scope','Telescoop'],[.94,.45,'schat','Schatkamer'],[.07,.5,'bibliotheek','Bibliotheek']]],
+ kaart:['Kaartenkamer',.50,[[.50,.69,'map','Landkaart'],[.52,.40,'scope','Verrekijker'],[.94,.45,'schat','Schatkamer'],[.07,.5,'bibliotheek','Bibliotheek']]],
  schat:['Schatkamer',.5,[[.5,.50,'chest','Open de kist'],[.94,.50,'hal','Ontvangsthal'],[.37,.46,'inventory','Verzameling'],[.64,.52,'kaart','Kaartenkamer']]],
  beheer:['Geheime werkkamer',.5,[[.5,.68,'control','Commandocentrum'],[.94,.45,'hal','Ontvangsthal'],[.29,.5,'profile','Dossier']]]
 }
@@ -110,7 +110,7 @@ export function explore(root,state,manage,exit){
    hal:unread?'Nieuwe post! Tik op de brievenbus.':'Veeg om rond te kijken · Tik op een lichtje',
    bibliotheek:'Zoek het open boek bij de haard.',
    salon:online.some(p=>p.room==='salon'&&p.id!==state.me.id)?'Tik op een portret · Veeg voor meer gasten':'Nog niemand anders bij het haardvuur.',
-   kaart:'Kijk door de telescoop of bekijk de kaart.',
+   kaart:'Kijk door de verrekijker of bekijk de kaart.',
    schat:'Drie lichtsporen openen de kist.',
    beheer:'Tik op het bureau voor het beheer.'
   })[current])
@@ -208,10 +208,15 @@ export function explore(root,state,manage,exit){
    case 'greetings':guestbook(show,state);break
    case 'people':show('Gastenboek',action('greetings','✎ Lees en schrijf kerstgroeten · '+(state.notes?.length||0))+(team?teamView(state,team):'')+(joined?action('team','Teamkamer · '+esc(team.name)):'')+room(state,team,rooms)+action('salon','Ga naar de salon'));break
    case 'letter':sealed(show,'Het genootschap',()=>perform('welcome'));break
-   case 'welcome':show('Een brief voor jou',picture('open-brief')+`<div class="story">Beste ${esc(state.me.alias||state.me.name)},<br><br>De Noordster is in drie stukken gebroken. De oude legende zegt dat ze pas weer straalt als vijf teams iets voor elkaar doen. Aan één feesttafel brengen we de stukken weer samen.<br><br>Zoek twee medeplichtigen in de kamers. Het open boek in de bibliotheek vertelt jullie wat er op het programma staat.<br><br>Volg de lichtsporen bij de boom, de boeken en de wandkaart. De schatkist wacht.</div>`+action('salon','Naar de salon'));break
+   case 'welcome':show('Een brief voor jou',picture('open-brief')+`<div class="story">Beste ${esc(state.me.alias||state.me.name)},<br><br>De Noordster is in drie stukken gebroken. De oude legende zegt dat ze pas weer straalt als vijf teams iets voor elkaar doen. Pas als we de Noordster samen herstellen, kan het feest beginnen. Kijk door de verrekijker in de Kaartenkamer om te zien wat er vannacht gebeurde.<br><br>Zoek twee medeplichtigen in de kamers. Het open boek in de bibliotheek vertelt jullie wat er op het programma staat.<br><br>Volg de lichtsporen bij de boom, de boeken en de wandkaart. De schatkist wacht.</div>`+action('salon','Naar de salon'));break
    case 'book':show('Het missieboek',openingMission(state,team)+(team?.confirmed.length===3?missions(state.missions,team):''));break
    case 'map':show('De geheime kaart',picture('kaart')+'<p>Volg de gouden ster. De eindbestemming blijft nog geheim.</p>'+list());break
-   case 'scope':show('Door de telescoop',picture('overwinning')+'<p>De Noordster wijst naar een kaart aan de muur. Zoek rechts van de telescoop.</p>');break
+   case 'scope':
+    sheet.close()
+    playIntro(()=>show('De nacht van de breuk',
+     '<p class="story">De Noordster brak in drie stukken. Eén voor één doofden de kerstlichtjes. Alleen als alle vijf teams de ster samen herstellen, kan het feest beginnen.</p><p>Voer de komende dagen de missies uit en deel jullie aanwijzingen. Zoek op Tweede Kerstdag samen de drie stukken op de geheime locatie.</p><p>Zoek rechts van de verrekijker een lichtspoor bij de wandkaart.</p>'+
+     action('book',team?.confirmed.length===3?'Open het missieboek':'Missie 1 · Vorm je team')+action('close','Zoek het lichtspoor')+action('scope','▷ Kijk nog eens')),true)
+    break
    case 'star':found.add(current);{try{localStorage.setItem(key,JSON.stringify([...found]))}catch{notify('Je lichtsporen konden niet worden bewaard.')}}paint();guide(found.size===3?'Alle lichtsporen gevonden! Ga naar de schatkamer.':'Lichtspoor gevonden! '+found.size+' van 3 in je tas.');break
    case 'inventory':inventory();break
    case 'chest':show(found.size===3?'De kist gaat open':'De kist zit op slot',picture(found.size===3?'kist-open':'kist-dicht')+(found.size===3?'<p>Een gravure in het deksel! Richt de langste punt naar het noorden. Lees de drie zegels vanaf de bovenkant met de klok mee. Onthoud dit voor de finale.</p>'+action('salon','Terug naar de salon'):action('inventory','Zoek de ontbrekende lichtsporen')));break
