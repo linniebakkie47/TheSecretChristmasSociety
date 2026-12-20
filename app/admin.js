@@ -93,7 +93,7 @@ export async function dashboard(view,s,invite=null,tab='people'){
  ${editor('mission')}</details>`
  function run(el,fn){return async e=>{
   e.preventDefault();if(el.disabled)return;el.disabled=true
-  try{await fn()}catch(err){notify(err.message)}finally{el.disabled=false}
+  try{await fn(e)}catch(err){notify(err.message)}finally{el.disabled=false}
  }}
  const q=sel=>view.querySelector(sel)
  view.querySelectorAll('[data-print]').forEach(b=>b.onclick=()=>printStar(missions.find(m=>m.id===Number(b.dataset.print)).seal))
