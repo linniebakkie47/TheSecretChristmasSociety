@@ -92,7 +92,7 @@ export function explore(root,state,practice,manage,exit){
   if(sound&&signal&&signal!==lastMail&&mail.some(m=>!lastMail.split(',').includes(String(m.id))))chime(true)
   lastMail=signal
   postMark=JSON.stringify([team?.id,team?.confirmed.length,team?.confirmed.length===3?state.missions.map(m=>[m.id,m.at]):[]])
-  q('.tools').innerHTML=tool('routes','noordster','Kamers')+tool('profile','icoon-profiel','Profiel')+tool('people','icoon-team',pending?'Uitnodiging!':online.length+' online')+tool('post','icoon-berichten','Post')+tool('inventory','icoon-inventaris',found.size+'/3 sterren')
+  q('.tools').innerHTML=tool('routes','noordster','Kamers')+tool('profile','icoon-profiel','Profiel')+tool('people','icoon-team',pending?'Uitnodiging!':online.length+' online')+tool('post','icoon-berichten','Post')+tool('inventory','icoon-inventaris',found.size+'/3 oefening')
   unread=!!mail.length||!!team&&postMark!==seen
   const postButton=q('.tools [data-act=post]')
   postButton.classList.toggle('new',unread)
@@ -104,7 +104,7 @@ export function explore(root,state,practice,manage,exit){
    bibliotheek:'Zoek het open boek bij de haard.',
    salon:online.some(p=>p.room==='salon'&&p.id!==state.me.id)?'Tik op een portret · Veeg voor meer gasten':'Nog niemand anders bij het haardvuur.',
    kaart:'Kijk door de telescoop of bekijk de kaart.',
-   schat:'Drie verborgen sterren openen de kist.',
+   schat:'Drie oefensterren openen de kist.',
    beheer:'Tik op het bureau voor het beheer.'
   })[current])
   if(current!=='team'&&team?.confirmed.length===3&&prevCount<3)guide('Team compleet! Zoek het boek in de bibliotheek.')
@@ -129,7 +129,7 @@ export function explore(root,state,practice,manage,exit){
   sheet.scrollTop=0
  }
  const list=()=>Object.entries(rooms).filter(([id])=>id==='team'?joined:id!=='beheer'||state.me.admin).map(([id,[label]])=>`<button class="route" data-act="${id}" aria-current="${id===current}"><img src="images/kamers/${id}.png" alt="">${id==="team"?"Team · "+esc(team.name):label}</button>`).join('')
- const inventory=()=>show('Sterrenjacht · '+found.size+'/3',picture('artefact')+'<p>Zoek drie kleine sterren zonder naam. Veeg langs de muren en tik op de fonkeling.</p>'+Object.keys(stars).map((id,i)=>action(id,(found.has(id)?'★ ':'☆ ')+['Bij de kerstboom','Tussen de boeken','Op de wandkaart'][i])).join('')+action('schat','Ga naar de schatkist'))
+ const inventory=()=>show('Oefenjacht · '+found.size+'/3',picture('artefact')+'<p>De drie echte sterren liggen op de bestemming. Oefen alvast met drie digitale sterren. Veeg langs de muren en tik op de fonkeling.</p>'+Object.keys(stars).map((id,i)=>action(id,(found.has(id)?'★ ':'☆ ')+['Bij de kerstboom','Tussen de boeken','Op de wandkaart'][i])).join('')+action('schat','Ga naar de schatkist'))
  function perform(id){
   if(id==='sound'){
    sound=!sound;const b=q('[data-act=sound]')
@@ -174,9 +174,15 @@ export function explore(root,state,practice,manage,exit){
    case 'scope':show('Door de telescoop',picture('overwinning')+'<p>De Noordster wijst naar een kaart aan de muur. Zoek rechts van de telescoop.</p>');break
    case 'star':found.add(current);if(!practice){try{localStorage.setItem(key,JSON.stringify([...found]))}catch{notify('Je sterren konden niet worden bewaard.')}}paint();guide(found.size===3?'Alle sterren gevonden! Ga naar de schatkamer.':'Ster gevonden! '+found.size+' van 3 in je tas.');break
    case 'inventory':inventory();break
-   case 'chest':show(found.size===3?'De Noordster is hersteld':'De kist zit op slot',picture(found.size===3?'kist-open':'kist-dicht')+(found.size===3?'<p>Jij bent nu Sterrenbewaarder. Geef je teamgenoten een geheime groet en laat ze raden wat die betekent.</p>'+action('salon','Terug naar de salon'):action('inventory','Zoek de ontbrekende sterren')));break
+   case 'chest':show(found.size===3?'Oefenjacht geslaagd':'De kist zit op slot',picture(found.size===3?'kist-open':'kist-dicht')+(found.size===3?'<p>Op Tweede Kerstdag zoeken jullie de drie echte sterren. Geef je teamgenoten een geheime groet en laat ze raden wat die betekent.</p>'+action('salon','Terug naar de salon'):action('inventory','Zoek de ontbrekende sterren')));break
   }
  }
+ function reveal(e){
+  const m=state.missions.find(m=>m.id===e.detail)
+  if(!m)return
+  show('Missie geslaagd!',picture(m.reward?'uitnodiging':'noordster')+(m.reward?'<article class="story opened"><b>Alleen voor '+esc(team.name)+'</b>\n'+esc(m.reward)+'</article>':'<p>'+esc(m.title)+' is afgerond.</p>')+action('book','Terug naar het missieboek')+action('chat','Overleg met je team'))
+ }
+ document.addEventListener('mission-complete',reveal)
  const clicked=e=>{const b=e.target.closest('[data-act]');if(b)perform(b.dataset.act)}
  const keys=e=>{if(!root.querySelector('dialog[open]')&&['ArrowLeft','ArrowRight'].includes(e.key))perform(e.key==='ArrowLeft'?'left':'right')}
  root.addEventListener('click',clicked);window.addEventListener('keydown',keys)
@@ -192,6 +198,6 @@ export function explore(root,state,practice,manage,exit){
    if(!quiet)sheet.close()
    paint()
   },
-  destroy(){soundtrack(false);root.removeEventListener('click',clicked);window.removeEventListener('keydown',keys);pano.destroy()}
+  destroy(){document.removeEventListener("mission-complete",reveal);soundtrack(false);root.removeEventListener('click',clicked);window.removeEventListener('keydown',keys);pano.destroy()}
  }
 }

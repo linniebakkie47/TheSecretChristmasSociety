@@ -29,3 +29,9 @@ P7 · Lokale panorama’s, salonportretten, missieboek, sterrenjacht, schatkist 
 - [x] Uitnodiging met keuze, teamkamer en opgeslagen gesprekken met beheerinzage.
 - [x] Zes oefenmissies met afzonderlijke planning in beheer.
 - [ ] Product Owner stemt tijden en reisaanwijzingen af op het familieprogramma.
+
+## Feestmissies
+
+- [x] Intro bij eerste aanmelding per speler en browser, opnieuw afspeelbaar.
+- [x] Vijf vaste teamnummers met afgeschermde onthullingen en verdeling van coördinaten.
+- [ ] Product Owner vult het definitieve eetthema, de bestemming en de geheime zin in en plant de opdrachten.

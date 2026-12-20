@@ -29,3 +29,11 @@ De speler begint in de ontvangsthal. De verzegelde brief vertelt hoe de verdwene
 ## Introfilm en berichten
 
 De nieuwe introductie duurt 60 seconden en vervangt het eerdere idee van 30 seconden. In de app verschijnt de uitnodiging voor een team in het gastenboek en onder Post. Het missieboek toont de geplande opdrachten aan bevestigde teams. De beheerder deelt individuele codes buiten de app via het deelmenu. De actuele status blijft op de lokale server.
+
+## Operatie Noordpool · van alibi tot feesttafel
+
+De vijf trio’s krijgen bij voltooiing van hun team een vast nummer. Beheer kan vóór de teamvorming al per nummer één taak klaarzetten en die later aan de groepsnaam koppelen door de tekst te wijzigen. Het eerste alibi ontsluit de taak. Vul het gekozen eetthema bij de taken in. Elk trio kiest zelf zijn gerecht. Spreek het menu en dieetwensen af vóór het inkopen.
+
+De vijf rollen verzorgen samen de ontvangst, drankjes, hoofdgerecht, bijgerecht met tafel en dessert met muziek. De nummers gaan via de familiegroep naar de playlistbeheerder. Ook de kaartstukken worden daar uitgewisseld. Houd een bevestigingsbrief met de juiste route klaar voor na het raden, ook als een team niet reageert.
+
+Verstop drie genummerde sterren op toegankelijke plekken. Schrijf op de achterkanten telkens één woord van een geheime zin. Laat teams de zin persoonlijk doorgeven. Laat de sterren liggen tot alle vijf teams klaar zijn. Het digitale zoeken is een oefening. De spelleider controleert de oplossing op locatie. Het afvinken in de app gaat op vertrouwen.

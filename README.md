@@ -23,7 +23,7 @@ De sterrenjacht is een extra individuele zoektocht. De drie sterren blijven per 
 
 ## Film, muziek en post
 
-Op het inlogscherm staat de verticale introfilm van één minuut. Na inloggen kun je de film openen via het menu of Post. Tik op de muzieknoot voor de doorlopende kerstmuziek. Tijdens de film en bij een verborgen tabblad pauzeert de achtergrondmuziek.
+Op het inlogscherm staat de verticale introfilm van één minuut. Bij de eerste aanmelding met een code opent de film automatisch per speler en browser. Na afloop of sluiten kun je hem opnieuw openen via het menu of Post. Tik op de muzieknoot voor de doorlopende kerstmuziek. Tijdens de film en bij een verborgen tabblad pauzeert de achtergrondmuziek.
 
 De beheerder maakt de eerste persoonlijke code onder Beheer → Spelers en codes. Kopieer de uitnodiging of kies Delen op ondersteunde apparaten. De ontvanger kan de lokale app alleen gebruiken op deze Mac.
 

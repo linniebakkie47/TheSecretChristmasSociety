@@ -83,7 +83,7 @@ function missions(list, team) {
     return `<section class="card">
       <p class="muted">${time}</p><h3>${esc(m.title)}</h3>
       <p>${esc(m.body).replaceAll('\n','<br>')}</p>
-      ${m.done.includes(team.id) ? '<strong>Voltooid door jullie team</strong>' :
+      ${m.done.includes(team.id) ? `<strong>Voltooid door jullie team</strong>${m.reward?`<article class="story opened"><b>✦ Alleen voor jullie team</b>\n${esc(m.reward)}</article>`:''}` :
         `<button data-player-action="done" data-id="${m.id}">Missie afronden</button>${errorBox}`}
     </section>`
   }).join('') : '<p class="card">De eerste missie is nog geheim. Kom later terug!</p>'}`
@@ -107,6 +107,7 @@ async function submit(button, error, action, data) {
   try {
     if (action !== 'refresh') await post(action, data)
     await refresh()
+    if(action==='done')document.dispatchEvent(new CustomEvent('mission-complete',{detail:data.id}))
   } catch (e) {
     error.textContent = e.message
   } finally { button.disabled = false }

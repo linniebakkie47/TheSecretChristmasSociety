@@ -154,15 +154,25 @@ def play(base, code):
     now = int(time.time() * 1000)
     first = {'title': 'Eerste', 'body': 'Samen spelen', 'at': now - 1000}
     second = {'title': 'Tweede', 'body': 'Vervolg', 'at': now + 60000}
+    first['rewards'] = ['A','B','C','D','E']
     guest.call('mission', first, reject=True)
     admin.call('mission', first)
     admin.call('mission', second)
     one, two = admin.call('admin')['missions']
     assert [m['id'] for m in guest.state()['missions']] == [one['id']]
+    assert one['rewards'] == first['rewards']
+    assert 'reward' not in guest.state()['missions'][0] and 'rewards' not in guest.state()['missions'][0]
     guest.call('done', {'id': two['id']}, reject=404)
     for player in [guest, players[2]]:
         player.call('done', {'id': one['id']})
     assert admin.call('admin')['missions'][0]['done'] == [guest.state()['me']['teamId']]
+    assert 'reward' not in outsider.state()['missions'][0]
+    for i,leader in enumerate(players[::3]):
+        leader.call('done', {'id':one['id']})
+        for actor in players[i*3:i*3+3]:
+            mission = actor.state()['missions'][0]
+            assert mission['reward'] == first['rewards'][i] and 'rewards' not in mission
+    print('Vijf afgeschermde teamonthullingen vóór en na voltooiing gecontroleerd')
     release = int(time.time() * 1000) + 1200
     admin.call('mission', dict(second, id=two['id'], at=release))
     assert len(guest.state()['missions']) == 1

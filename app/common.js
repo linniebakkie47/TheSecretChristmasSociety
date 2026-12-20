@@ -2,7 +2,7 @@ import {playIntro} from './film.js'
 import {rehearsal} from './practice.js'
 import {explore} from './explore.js'
 import {dashboard} from './admin.js'
-let demo=null
+let demo=null,opening=false,previewed=false
 const tab=crypto.randomUUID()
 const root=document.querySelector('#app')
 let manage=false, previous='', generation=0
@@ -35,11 +35,11 @@ function login(){
  <form class="card login"><h2>Jouw uitnodiging</h2><p>Er zijn 15 verdachten en plek voor 5 teams. Zoek de twee medeplichtigen die jouw verhaal geloven.</p><label>Persoonlijke code<input required maxlength="80" name="code" autocomplete="one-time-code" spellcheck="false" autocapitalize="characters" placeholder="Jouw code"></label><p class="error" role="alert"></p><button>Open mijn dossier</button></form><button class="secondary" id="watchIntro">▷ Bekijk de introfilm · 1 minuut</button><button class="secondary practice">Probeer de oefenkamer</button>`
  root.querySelector('form').onsubmit=async e=>{
   e.preventDefault();const f=e.currentTarget,b=f.querySelector('button');b.disabled=true
-  try{await post('login',{code:f.elements.code.value.trim()});await refresh()}catch(err){f.querySelector('.error').textContent=err.message}finally{b.disabled=false}
+  try{await post('login',{code:f.elements.code.value.trim()});opening=true;await refresh()}catch(err){f.querySelector('.error').textContent=err.message}finally{b.disabled=false}
  }
 }
 root.addEventListener('click',e=>{
- if(e.target.closest('#watchIntro'))playIntro()
+ if(e.target.closest('#watchIntro'))playIntro(()=>{previewed=true})
  if(e.target.closest('.practice')){
   away();clearWorld();manage=false
   demo=rehearsal(state=>{if(state===demo?.state&&!root.querySelector('dialog[open]'))refresh(true)})
@@ -70,7 +70,20 @@ export async function refresh(quiet=false){
   const scrollYBefore=window.scrollY
   previous=hash
   manage=manage&&s.me.admin
-  if(!manage){game(s,quiet);return}
+  if(!manage){
+   game(s,quiet)
+   if(opening){
+    opening=false
+    const flag='intro-v1-'+s.me.id
+    let seen=false
+    try{seen=!!localStorage.getItem(flag)}catch{}
+    const remember=()=>{try{localStorage.setItem(flag,'1')}catch{}}
+    if(previewed)remember()
+    else if(!seen)playIntro(remember)
+    previewed=false
+   }
+   return
+  }
   clearWorld()
   root.innerHTML=`<div class="kicker">✦ Operatie Noordpool ✦</div><nav>${s.me.admin?'<button id="switch" class="secondary">'+(manage?'Terug naar spel':'Beheer')+'</button>':''}<button id="reload" class="secondary">Vernieuwen</button><button id="exit" class="secondary">Uitloggen</button></nav><div id="view"></div>`
   root.querySelector('#exit').onclick=async()=>{try{await post('logout');generation++;login()}catch(e){notify(e.message)}}

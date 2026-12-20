@@ -1,33 +1,15 @@
-// Alleen voorbeelden. De beheerder plant elke missie afzonderlijk.
-export const ideas = [
-  {
-    title: 'Het alibi van de kerstman',
-    body: 'De kerstman is betrapt met poedersuiker op zijn baard. Waar was hij om middernacht? De eerste speurder noemt een plek in de teamchat, de tweede een voorwerp en de derde een getuige. Maak met die drie woorden één waterdicht alibi. Zet het in de chat en bewaar het voor de finale.',
-    at: Date.parse('2026-12-21T18:00:00+01:00')
-  },
-  {
-    title: 'Het geluid achter de deur',
-    body: 'Er rammelt iets in de werkplaats. Kies ieder thuis een voorwerp dat een grappig geluid maakt. Typ alleen het geluid in de teamchat. Wie raadt wat er achter “krak, ting, floep” zit? Onthul na één gok per geluid de voorwerpen en kies jullie favoriete geluid als geheim klopsignaal.',
-    at: Date.parse('2026-12-22T18:00:00+01:00')
-  },
-  {
-    title: 'De verdwenen klinkers',
-    body: 'Een rendier heeft alle klinkers uit het menu gegeten. Welk gerecht is K R S T S T L? Schrijf jullie oplossing in de teamchat. Bedenk daarna ieder een eigen kerstgerecht, schrap de a, e, i, o en u en laat de anderen raden. Klaar zodra iedereen zijn gerecht heeft verklapt.',
-    at: Date.parse('2026-12-23T18:00:00+01:00')
-  },
-  {
-    title: 'Noodbericht uit de sneeuw',
-    body: 'De Noordpoolradio kan nog precies negen woorden uitzenden. Schrijf samen een waarschuwing voor de kerstman. Begin met drie woorden in de teamchat. De volgende voegt er drie toe en de laatste maakt de zin af met precies drie woorden. Lees hem hardop met je ernstigste nieuwslezerstem.',
-    at: Date.parse('2026-12-24T16:00:00+01:00')
-  },
-  {
-    title: 'Het onzichtbare cadeau',
-    body: 'Geef elkaar een talent voor de expeditie van morgen. Op alfabetische volgorde van schuilnaam geeft ieder de volgende een denkbeeldige superkracht. De laatste geeft er een aan de eerste. Schrijf in de teamchat waarom juist die persoon dat talent verdient. Controleer of iedereen een cadeau heeft gekregen.',
-    at: Date.parse('2026-12-25T10:00:00+01:00')
-  },
-  {
-    title: 'Vertrek naar het onbekende',
-    body: 'Het is 11.00 uur. Tijd voor vertrek! Laat vóór vertrek in de teamchat weten dat je klaar bent. Controleer of iedereen de reisinstructies van de spelleider heeft. Ontbreken ze? Neem eerst contact op met de spelleider. Leg als bestuurder je telefoon weg. Geef bij aankomst jullie klopsignaal en vertel het alibi van de kerstman.',
-    at: Date.parse('2026-12-26T11:00:00+01:00')
-  }
+const roles=[
+ 'The Secret Bites · Bedenk een welkomsthapje voor 15 en neem het mee. Organiseer een openingsproost van precies vijftien seconden.',
+ 'The Underground Bar · Bedenk een feestdrank en bijpassende kaas- of snackplank voor 15. Neem drankjes, glazen en een zelfgemaakte menukaart mee.',
+ 'The Secret Feast · Bedenk het hoofdgerecht voor 15. Stem de bijgerechten en wat je ter plekke nodig hebt af met de andere koks. Neem alles mee om te serveren.',
+ 'The Golden Table · Bedenk een bijgerecht voor 15. Verzorg ook de tafel met naamkaartjes, servetten en een feestelijk middelpunt. Spreek af wie het servies meeneemt.',
+ 'The Grand Finale · Bedenk een dessert voor 15. Beheer de gezamenlijke playlist, regel een speaker en kies het nummer waarop het dessert zijn entree maakt.'
 ]
+export const ideas=[
+ ['Het alibi van de kerstman','De kerstman is betrapt met poedersuiker op zijn baard. Eén van jullie noemt een plek, één een voorwerp en één een getuige. Schrijf samen een volstrekt ongeloofwaardig alibi in de teamkamer. Rond af om jullie geheime taak voor het feest te ontdekken.',roles],
+ ['De menukaart met geheugenverlies','Lees jullie taak uit de eerste missie. Bedenk binnen het afgesproken thema zelf wat jullie maken. Geef het een schuilnaam en stuur die zonder klinkers naar een ander team. Laat ze raden! Zet in jullie teamkamer het gerecht, de ingrediënten en wie wat meeneemt. Stem dieetwensen en benodigdheden af.'],
+ ['Radio Rendier','Ieder kiest één nummer. Eentje om binnen te komen, eentje om vals mee te zingen en eentje waarop zelfs de kerstboom danst. Stuur de drie titels met artiest naar het team van The Grand Finale via jullie familiegroep. Dat team maakt één playlist van 15 nummers en deelt de link.'],
+ ['De zaak van de lege tafel','Zet thuis jullie bijdrage of een voorwerp dat erbij hoort op tafel. Maak een mysterieuze detailfoto voor de familiegroep. Laat de anderen raden. Controleer met The Golden Table wat er nog ontbreekt voor 15 plekken. Spreek in je team af wie het inpakt, vervoert en klaarzet.'],
+ ['Vijf teams, één kompas','Los dit raadsel op. Ik heb een naald, maar ik naai niet. Ik wijs naar het noorden, maar ik vertrek nooit. Zet het antwoord in de teamkamer en rond af voor jullie kaartstuk. Deel het in de familiegroep. Leg A tot en met E achter elkaar, zoek de coördinaten op de kaart en stuur jullie gok privé naar de spelleider. Wacht op bevestiging vóór vertrek.'],
+ ['De drie sterren van de Noordster','Vertrek om 11.00 uur met de bevestigde route en jullie feestbijdrage. Op locatie geeft de spelleider het startsein. Zoek samen drie echte sterren. Laat ze liggen voor de andere teams en noteer de woorden op de achterkant in volgorde van de nummers. Fluister de geheime zin aan de spelleider. Pas dan is de missie geslaagd. Dek samen de tafel, zet de playlist aan en laat het feest beginnen!']
+].map(([title,body,rewards],i)=>({title,body,rewards,compass:i===4,at:Date.parse('2026-12-'+(21+i)+'T'+['18:00','10:00','16:00','11:00','10:00','09:00'][i]+':00+01:00')}))

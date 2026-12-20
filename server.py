@@ -71,9 +71,12 @@ def init():
         CREATE TABLE IF NOT EXISTS letters(id INTEGER PRIMARY KEY, title TEXT, body TEXT,
             at INTEGER, scope TEXT, target INTEGER);
         CREATE TABLE IF NOT EXISTS receipts(letter INTEGER, player INTEGER, PRIMARY KEY(letter,player));
+        CREATE TABLE IF NOT EXISTS slots(slot INTEGER PRIMARY KEY, team INTEGER UNIQUE);
+        CREATE TABLE IF NOT EXISTS prizes(mission INTEGER, slot INTEGER, body TEXT, PRIMARY KEY(mission,slot));
         CREATE TABLE IF NOT EXISTS chat(id INTEGER PRIMARY KEY, teamId INTEGER, alias TEXT, body TEXT, at INTEGER);
         """)
         db.execute("BEGIN IMMEDIATE")
+        db.execute("INSERT OR IGNORE INTO slots(team) SELECT teamId FROM players WHERE confirmed=1 AND teamId IS NOT NULL GROUP BY teamId HAVING COUNT(*)=3 ORDER BY teamId")
         db.executemany("INSERT OR IGNORE INTO questions VALUES(?,?)", enumerate(DEFAULT_QUESTIONS))
         if "room" not in {r[1] for r in db.execute("PRAGMA table_info(presence)")}:
             db.execute("ALTER TABLE presence ADD COLUMN room TEXT DEFAULT 'salon'")
@@ -89,10 +92,22 @@ def init():
                 out.write(code + '\n')
 
 
-def missions(q, admin=False):
+def missions(q, admin=False, member=None):
     now = int(time.time()*1000)
-    return [dict(row, done=[d[0] for d in q("SELECT team FROM done WHERE mission=?", (row["id"],))])
-            for row in q("SELECT * FROM missions WHERE ? OR at<=? ORDER BY at,id", (admin,now))]
+    result = []
+    for row in q("SELECT * FROM missions WHERE ? OR at<=? ORDER BY at,id", (admin,now)):
+        mid = row["id"]
+        done = [d[0] for d in q("SELECT team FROM done WHERE mission=?", (mid,))]
+        item = dict(row, done=done)
+        if admin:
+            prizes = dict(q("SELECT slot,body FROM prizes WHERE mission=?", (mid,)))
+            item["rewards"] = [prizes.get(i, "") for i in range(1,6)]
+        elif member in done:
+            prize = q("SELECT body FROM prizes JOIN slots USING(slot) WHERE mission=? AND team=?", (mid,member)).fetchone()
+            if prize:
+                item["reward"] = prize[0]
+        result.append(item)
+    return result
 
 
 def questions(q):
@@ -197,9 +212,10 @@ def api(db, route, data, token, headers):
             players.append(item)
         for t in q("SELECT * FROM teams"):
             group = q("SELECT id,confirmed FROM players WHERE teamId=?", (t["id"],)).fetchall()
-            teams.append(dict(t, members=[p[0] for p in group], confirmed=[p[0] for p in group if p[1]]))
+            slot = q("SELECT slot FROM slots WHERE team=?", (t["id"],)).fetchone()
+            teams.append(dict(t, slot=slot[0] if slot else None, members=[p[0] for p in group], confirmed=[p[0] for p in group if p[1]]))
         return dict(me=dict(me, answers=json.loads(me["answers"]), admin=bool(me["admin"])),
-                    players=players, teams=teams, missions=missions(q), questions=questions(q),
+                    players=players, teams=teams, missions=missions(q,member=member), questions=questions(q),
                     letters=letters(q,uid,member), chat=chat(q,member))
     if route == '/api/read':
         lid = number(data.get("id"))
@@ -247,6 +263,7 @@ def api(db, route, data, token, headers):
         ready = q("SELECT SUM(confirmed) FROM players WHERE teamId=?", (team,)).fetchone()[0]==3
         if route == '/api/confirm':
             q("UPDATE players SET confirmed=1 WHERE id=?", (uid,))
+            q("INSERT OR IGNORE INTO slots(team) SELECT teamId FROM players WHERE teamId=? AND confirmed=1 GROUP BY teamId HAVING COUNT(*)=3", (team,))
         elif route in ('/api/leave','/api/decline'):
             check(not ready, "Dit team is al bevestigd.",409)
             check(route!='/api/decline' or not member, "Geen open uitnodiging.",409)
@@ -286,10 +303,19 @@ def api(db, route, data, token, headers):
         if route == '/api/mission':
             values = (string(data.get("title"),150),string(data.get("body"),10000),number(data.get("at")))
             if data.get("id") is None:
-                q("INSERT INTO missions(title,body,at) VALUES(?,?,?)", values)
+                mid = q("INSERT INTO missions(title,body,at) VALUES(?,?,?)", values).lastrowid
             else:
+                mid = number(data["id"])
                 check(q("UPDATE missions SET title=?,body=?,at=? WHERE id=?",
                         (*values,number(data["id"]))).rowcount,"Onbekende missie.")
+            if "rewards" in data:
+                prizes = data["rewards"]
+                check(isinstance(prizes,list) and len(prizes)==5)
+                q("DELETE FROM prizes WHERE mission=?", (mid,))
+                for slot,raw in enumerate(prizes,1):
+                    body = string(raw,2000,False)
+                    if body:
+                        q("INSERT INTO prizes VALUES(?,?,?)",(mid,slot,body))
         else:
             raise Problem("Onbekend verzoek.",404)
     return {"ok": True}

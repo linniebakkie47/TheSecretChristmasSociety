@@ -23,6 +23,11 @@ export async function dashboard(view,s,invite=null,tab='people'){
    <label>Titel<input name="heading" required maxlength="150"></label>
    <label>${letter?'Brieftekst':'Opdracht'}<textarea name="body" required rows="6" maxlength="10000"></textarea></label>
    <label>${letter?'Bezorging':'Startmoment'} (${zone})<input name="moment" type="datetime-local" required value="${localTime(Date.now()+3600000)}"></label>
+   ${letter?'':`<details class="prizes"><summary>Geheim na afronding · per team</summary>
+   <p>Teams krijgen een vast nummer zodra ze compleet zijn. Vul per team de taak, het afgesproken thema of een aanwijzing in. Leeg laten kan ook.</p>
+   <label>Coördinaten verdelen (optioneel, bijvoorbeeld 52.12345, 4.12345)<input autocomplete="off" name="coords" placeholder="Breedtegraad, lengtegraad"></label>
+   <button type="button" class="secondary" data-split>Verdeel over vijf kaartstukken</button>
+   ${Array.from({length:5},(_,i)=>`<label>${i+1} · ${esc(teams.find(t=>t.slot===i+1)?.name||'Nog onbekend')}<textarea name="prize" rows="3" maxlength="2000"></textarea></label>`).join('')}</details>`}
    <button type="button" class="secondary" data-preview>Voorbeeld bekijken</button>
    <article class="card" hidden></article>
    <button type="submit">${letter?'Brief':'Missie'} opslaan</button>
@@ -68,7 +73,7 @@ export async function dashboard(view,s,invite=null,tab='people'){
  <p>Een tijd in het verleden opent de missie meteen voor alle complete teams.</p>
  ${missions.map(m=>`<hr><b>${esc(m.title)}</b><p>${date(m.at)} · ${m.at<=Date.now()?'Vrijgegeven':'Gepland'}</p><button class="secondary" data-edit="${m.id}">Bewerken</button>`).join('')}
  <h3>Zes ideeën voor Operatie Noordpool</h3>
- <p>Open een voorbeeld om het aan te passen. Pas na opslaan staat de missie op het programma. De finale verwijst naar de eerste twee opdrachten.</p>
+ <p>Open een voorbeeld om het aan te passen. Pas na opslaan staat de missie op het programma. Pas de vijf taken en het eetthema aan in de eerste missie. Verdeel bij de kompasmissie de coördinaten. Verstop op locatie drie genummerde sterren met elk één woord.</p>
  ${ideas.map((m,i)=>`<button class="secondary" data-idea="${i}">${date(m.at)} · ${esc(m.title)}</button>`).join('')}
  ${editor('mission')}</details>`
  function run(el,fn){return async e=>{
@@ -107,7 +112,16 @@ export async function dashboard(view,s,invite=null,tab='people'){
  function bindEditor(kind,items,selector,tabName){
   const f=q('#'+kind), fields=f.elements, preview=f.querySelector('article')
   const letter=kind==='letter', heading=f.querySelector('h3'), initial=heading.textContent
-  let editing,dirty=false
+  let editing,dirty=false,compass=false
+  const prizes=[...f.querySelectorAll('[name=prize]')]
+  if(!letter)f.querySelector('[data-split]').onclick=()=>{
+   const values=fields.coords.value.trim().split(/[,; ]+/)
+   if(values.length!==2||values.some((v,i)=>!/^[-+]?\d+\.\d{4,}$/.test(v)||Math.abs(Number(v))>(i?180:90)))return notify('Gebruik twee getallen met een punt en minstens vier decimalen.')
+   if(prizes.some(p=>p.value)&&!confirm('Alle vijf onthullingen door kaartstukken vervangen?'))return
+   const line=values.join(', ')
+   prizes.forEach((p,i)=>p.value='Kaartstuk '+'ABCDE'[i]+' · «'+line.slice(Math.floor(line.length*i/5),Math.floor(line.length*(i+1)/5))+'»')
+   fields.coords.value='';dirty=true;preview.hidden=true
+  }
   function show(){
    const audience=letter?fields.recipient.selectedOptions[0].textContent:'Alle complete teams'
    preview.innerHTML=`<small>Voorbeeld · ${esc(audience)} · ${date(new Date(fields.moment.value))}</small>
@@ -119,6 +133,12 @@ export async function dashboard(view,s,invite=null,tab='people'){
   function load(item){
    if(dirty&&!confirm('Huidige wijzigingen in dit formulier weggooien?'))return
    editing=item.id
+   if(!letter){
+    compass=!!item.compass
+    fields.coords.value=''
+    prizes.forEach((p,i)=>p.value=item.rewards?.[i]||'')
+    f.querySelector('.prizes').open=compass||prizes.some(p=>p.value)
+   }
    fields.heading.value=item.title
    fields.body.value=item.body
    fields.moment.value=localTime(item.at)
@@ -130,13 +150,18 @@ export async function dashboard(view,s,invite=null,tab='people'){
   }
   view.querySelectorAll('['+selector+']').forEach(b=>b.onclick=()=>load(items.find(x=>x.id===Number(b.getAttribute(selector)))))
   if(!letter)view.querySelectorAll('[data-idea]').forEach(b=>b.onclick=()=>load(ideas[Number(b.dataset.idea)]))
-  f.onreset=()=>{editing=undefined;heading.textContent=initial;preview.hidden=true;dirty=false}
+  f.onreset=()=>{compass=false;editing=undefined;heading.textContent=initial;preview.hidden=true;dirty=false}
   f.onsubmit=run(f.querySelector('[type=submit]'),async()=>{
    const data={id:editing,title:fields.heading.value.trim(),body:fields.body.value.trim(),at:new Date(fields.moment.value).getTime()}
    if(letter){
     const [scope,id]=fields.recipient.value.split(':')
     data.scope=scope
     data.target=id?Number(id):null
+   }
+   if(!letter){
+    data.rewards=prizes.map(p=>p.value.trim())
+    if(fields.coords.value)return notify('Verdeel eerst de coördinaten en wis daarna het invoerveld.')
+    if(compass&&data.rewards.some(v=>!v))return notify('Vul voor elk team een kaartstuk in.')
    }
    if(data.at<=Date.now()&&!confirm(letter?'Deze brief nu bezorgen?':'Deze missie nu vrijgeven voor alle complete teams?'))return
    await post(kind,data)
