@@ -1,6 +1,6 @@
 import {getDatabase} from '@netlify/database'
 import {play,hash} from '../game.mjs'
-import {initial} from '../initial.mjs'
+import {isAdmin} from '../initial.mjs'
 
 export const config={path:'/api/:route'}
 let db
@@ -21,12 +21,12 @@ export default async function handler(req){
   client=await db.pool.connect()
   if(route==='health'){
    const result=await client.query('SELECT id FROM society_game WHERE id=1')
-   return reply({ready:result.rowCount===1&&/^[a-f0-9]{64}$/.test(initial)})
+   return reply({ready:result.rowCount===1})
   }
   await client.query('BEGIN')
   const result=await client.query('SELECT game FROM society_game WHERE id=1'+(read?'':' FOR UPDATE'))
   const game=result.rows[0].game
-  const output=play(game,route,data,token,headers,initial)
+  const output=play(game,route,data,token,headers,isAdmin)
   if(!read)await client.query('UPDATE society_game SET game=$1 WHERE id=1',[JSON.stringify(game)])
   await client.query('COMMIT')
   return reply(output)

@@ -32,7 +32,7 @@ function login(){
  clearWorld()
  manage=false;previous=''
  root.innerHTML=`<header class="hero"><img src="images/collectie/noordster.png" alt=""><h1>The Secret<br>Christmas Society</h1><div class="kicker">✦ &nbsp; Operatie Noordpool &nbsp; ✦</div></header>
- <form class="card login"><h2>Jouw uitnodiging</h2><p>Er zijn 15 verdachten en plek voor 5 teams. Zoek de twee medeplichtigen die jouw verhaal geloven.</p><label>Persoonlijke code<input required maxlength="80" name="code" autocomplete="one-time-code" spellcheck="false" autocapitalize="characters" placeholder="Jouw code"></label><p class="error" role="alert"></p><button>Open mijn dossier</button></form><button class="secondary" id="watchIntro">▷ Bekijk de introfilm · 1 minuut</button><button class="secondary practice">Probeer de oefenkamer</button>`
+ <form class="card login"><h2>Jouw uitnodiging</h2><p>Er zijn 15 verdachten en plek voor 5 teams. Zoek de twee medeplichtigen die jouw verhaal geloven.</p><label>Persoonlijke code<input required maxlength="100" name="code" autocomplete="one-time-code" spellcheck="false" autocapitalize="none" placeholder="Jouw code"></label><p class="error" role="alert"></p><button>Open mijn dossier</button></form><button class="secondary" id="watchIntro">▷ Bekijk de introfilm · 1 minuut</button><button class="secondary practice">Probeer de oefenkamer</button>`
  root.querySelector('form').onsubmit=async e=>{
   e.preventDefault();const f=e.currentTarget,b=f.querySelector('button');b.disabled=true
   try{await post('login',{code:f.elements.code.value.trim()});opening=true;await refresh()}catch(err){f.querySelector('.error').textContent=err.message}finally{b.disabled=false}

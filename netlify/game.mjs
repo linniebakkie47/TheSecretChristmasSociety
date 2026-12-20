@@ -8,18 +8,18 @@ function str(v,max,empty=false){
  return v.trim()
 }
 const player=(id,name,code)=>({id,name,code,admin:id===1,teamId:null,alias:'',answers:[],photo:''})
-export function play(g,route,d,token,headers,seed){
+export function play(g,route,d,token,headers,isAdmin){
  const now=Date.now()
  if(!g.players){
-  check(/^[0-9a-f]{64}$/.test(seed),503,'Beheer is nog niet ingericht.')
-  Object.assign(g,{players:[player(1,'Beheer',seed)],sessions:[],tabs:[],teams:[],serial:0,
+  Object.assign(g,{players:[player(1,'Beheer',null)],sessions:[],tabs:[],teams:[],serial:0,
    missions:[],letters:[],chat:[],questions:['Jouw kerstblunder','Welk kerstnummer zing jij luidkeels mee?','Welke lekkernij red jij als eerste uit de sneeuw?']})
  }
  const {players,teams,questions,letters,missions,chat}=g
  g.sessions=g.sessions.filter(s=>s.until>now)
  g.tabs=g.tabs.filter(t=>t.time>now-20000&&g.sessions.some(s=>s.key===t.key))
  if(route==='login'){
-  const code=hash(str(d.code,64).toUpperCase()),p=players.find(p=>p.code===code)
+  const value=str(d.code,100),code=hash(value.toUpperCase())
+  const p=isAdmin(value)?players[0]:players.find(p=>!p.admin&&p.code===code)
   check(p,401,'Deze code is niet geldig.')
   const sid=randomBytes(32).toString('hex')
   g.sessions=g.sessions.filter(s=>s.key!==token)

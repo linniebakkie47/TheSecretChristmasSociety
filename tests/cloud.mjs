@@ -6,7 +6,7 @@ createServer(async(req,res)=>{
  for await(const part of req)body+=part
  const g=structuredClone(state),h=new Headers()
  try{
-  const result=play(g,req.url.slice(5),JSON.parse(body||'{}'),hash(req.headers.cookie?.split('=')[1]||''),h,hash('TEST'))
+  const result=play(g,req.url.slice(5),JSON.parse(body||'{}'),hash(req.headers.cookie?.split('=')[1]||''),h,v=>v==='TEST')
   state=g
   if(h.has('Set-Cookie'))res.setHeader('Set-Cookie',h.get('Set-Cookie').replace('Secure; ',''))
   res.end(JSON.stringify(result))
