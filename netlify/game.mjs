@@ -1,5 +1,5 @@
 import {bells,event,feed,subscribe} from './bells.mjs'
-import {createHash,randomBytes,randomInt} from 'node:crypto'
+import {createHash,randomBytes,randomInt,scryptSync,timingSafeEqual} from 'node:crypto'
 export const hash=s=>createHash('sha256').update(s).digest('hex')
 function check(ok,status=400,message='Controleer de ingevulde gegevens.'){
  if(!ok)throw Object.assign(new Error(message),{http:status})
@@ -8,6 +8,9 @@ function str(v,max,empty=false){
  check(typeof v==='string'&&v.length<=max&&!v.includes('\0')&&(empty||v.trim()))
  return v.trim()
 }
+const normalize=s=>s.toLowerCase().replace(/[ -]/g,'')
+const format=/^[a-z]{7,20}[0-9]{6}$/
+const derive=(value,salt)=>scryptSync(value,salt,32,{N:32768,r:8,p:3,maxmem:64*1024*1024})
 const player=(id,name,code)=>({id,name,code,admin:id===1,teamId:null,alias:'',answers:[],photo:''})
 export function play(g,route,d,token,headers,isAdmin){
  const now=Date.now()
@@ -20,11 +23,21 @@ export function play(g,route,d,token,headers,isAdmin){
  g.tabs=g.tabs.filter(t=>t.time>now-20000&&g.sessions.some(s=>s.key===t.key))
  if(route==='login'){
   const value=str(d.code,100),code=hash(value.toUpperCase())
-  const p=isAdmin(value)?players[0]:players.find(p=>!p.admin&&p.code===code)
+  const recovery=isAdmin(value)
+  let p=recovery?players[0]:players.find(p=>!p.admin&&p.code===code)
+  if(!p&&g.shortLogin&&format.test(normalize(value))){
+   const {salt,verifier}=g.shortLogin
+   const failures=(g.shortFailures||[]).filter(at=>at>now-300000)
+   check(failures.length<8,429,'Te veel pogingen. Wacht vijf minuten of gebruik de noodcode.')
+   if(timingSafeEqual(derive(normalize(value),salt),Buffer.from(verifier,'hex'))){
+    p=players[0]
+    g.shortFailures=[]
+   }else g.shortFailures=[...failures,now]
+  }
   check(p,401,'Deze code is niet geldig.')
   const sid=randomBytes(32).toString('hex')
   g.sessions=g.sessions.filter(s=>s.key!==token)
-  g.sessions.push({id:p.id,key:hash(sid),until:now+2592000000})
+  g.sessions.push({id:p.id,key:hash(sid),recovery,until:now+2592000000})
   headers.set('Set-Cookie','session='+sid+'; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000')
   return {ok:true}
  }
@@ -147,6 +160,15 @@ export function play(g,route,d,token,headers,isAdmin){
   return {mission:m.id,team:member,photo}
  }else{
   check(me.admin,403)
+  if(route==='admin-short-code'){
+   check(g.sessions.some(s=>s.key===token&&s.recovery===true),403)
+   const value=normalize(str(d.code,40))
+   check(format.test(value))
+   const salt=randomBytes(16).toString('hex')
+   g.shortLogin={salt,verifier:derive(value,salt).toString('hex')}
+   g.shortFailures=[]
+   return {ok:true}
+  }
   if(route==='announcement'){
    check(d.scope==='all'||d.scope==='player'&&players.some(p=>p.id===d.target)||d.scope==='team'&&teams.some(t=>t.id===d.target&&t.slot))
    check(Number.isSafeInteger(d.at)&&d.at>0&&d.at<8640000000000000)

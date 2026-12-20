@@ -26,7 +26,15 @@ export default async function handler(req){
   await client.query('BEGIN')
   const result=await client.query('SELECT game FROM society_game WHERE id=1'+(read||route==='painting'?'':' FOR UPDATE'))
   const game=result.rows[0].game
-  const output=play(game,route,data,token,headers,isAdmin)
+  let output
+  try{
+   output=play(game,route,data,token,headers,isAdmin)
+  }catch(err){
+   if(route!=='login'||err.http!==401||!game.shortFailures)throw err
+   await client.query('UPDATE society_game SET game=$1 WHERE id=1',[JSON.stringify(game)])
+   await client.query('COMMIT')
+   return reply({error:err.message},401)
+  }
   if(route==='done'){
    await client.query('INSERT INTO society_paintings(mission,team,photo) VALUES($1,$2,$3)',[output.mission,output.team,output.photo])
    delete output.photo
