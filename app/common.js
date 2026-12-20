@@ -1,3 +1,4 @@
+import {installHelp,bindInstall} from './bell.js'
 import {playIntro} from './film.js'
 import {explore} from './explore.js'
 import {dashboard} from './admin.js'
@@ -19,6 +20,21 @@ export function notify(msg){
  el.textContent=msg;clearTimeout(timer);timer=setTimeout(()=>el.textContent='',5500)
 }
 let world
+let destination=new URLSearchParams(location.search).get('open')
+if(destination)history.replaceState(null,'','/')
+async function follow(){
+ if(!world||!destination||document.querySelector('dialog[open]'))return
+ const target=destination
+ destination=null
+ if(/^(board|book|people|chat|mail-\d+|photo-\d+-\d+)$/.test(target))world.open(target)
+}
+navigator.serviceWorker?.addEventListener('message',async e=>{
+ if(!e.data?.action)return
+ destination=e.data.action
+ if(manage){notify('Je hebt nieuws. Ga terug naar het spel om het te bekijken.');return}
+ if(world){await refresh(true);follow()}
+})
+document.addEventListener('close',()=>queueMicrotask(follow),true)
 function clearWorld(){world?.destroy();world=null}
 function game(s,quiet){
  if(world){world.update(s,quiet);return}
@@ -30,7 +46,8 @@ function login(){
  clearWorld()
  manage=false;previous=''
  root.innerHTML=`<header class="hero"><img src="images/collectie/noordster.png" alt=""><h1>The Secret<br>Christmas Society</h1><div class="kicker">✦ &nbsp; Operatie Noordpool &nbsp; ✦</div></header>
- <form class="card login"><h2>Jouw uitnodiging</h2><p>Er zijn 15 verdachten en plek voor 5 teams. Zoek de twee medeplichtigen die jouw verhaal geloven.</p><label>Persoonlijke code<input required maxlength="100" name="code" autocomplete="one-time-code" spellcheck="false" autocapitalize="none" placeholder="Jouw code"></label><p class="error" role="alert"></p><button>Open mijn dossier</button></form><button class="secondary" id="watchIntro">▷ Bekijk de introfilm · 1 minuut</button>`
+ <form class="card login"><h2>Jouw uitnodiging</h2><p>Er zijn 15 verdachten en plek voor 5 teams. Zoek de twee medeplichtigen die jouw verhaal geloven.</p><label>Persoonlijke code<input required maxlength="100" name="code" autocomplete="one-time-code" spellcheck="false" autocapitalize="none" placeholder="Jouw code"></label><p class="error" role="alert"></p><button>Open mijn dossier</button></form><button class="secondary" id="watchIntro">▷ Bekijk de introfilm · 1 minuut</button><section class="card">${installHelp()}</section>`
+ bindInstall()
  root.querySelector('form').onsubmit=async e=>{
   e.preventDefault();const f=e.currentTarget,b=f.querySelector('button');b.disabled=true
   try{await post('login',{code:f.elements.code.value.trim()});opening=true;await refresh()}catch(err){f.querySelector('.error').textContent=err.message}finally{b.disabled=false}
@@ -65,11 +82,15 @@ export async function refresh(quiet=false){
     const flag='intro-v1-'+s.me.id
     let seen=false
     try{seen=!!localStorage.getItem(flag)}catch{}
-    const remember=()=>{try{localStorage.setItem(flag,'1')}catch{}}
+    const remember=()=>{
+     try{localStorage.setItem(flag,'1')}catch{}
+     if(!destination&&!s.subscribed&&world&&!root.querySelector('dialog[open]'))world.open('bell')
+    }
     if(previewed)remember()
     else if(!seen)playIntro(remember)
     previewed=false
    }
+   follow()
    return
   }
   clearWorld()

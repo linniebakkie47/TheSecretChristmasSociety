@@ -1,3 +1,4 @@
+import {settings,board} from './bell.js'
 import {starCard,repair} from './northstar.js'
 import {gallery,frameMission} from './gallery.js'
 import {inbox,sealed,openMail,renderChat,chatRoom} from './post.js'
@@ -9,7 +10,7 @@ import {esc,notify} from './common.js'
 const rooms={
  team:['Teamkamer',.5,[[.5,.67,'chat','Teamgesprek'],[.95,.48,'salon','Salon'],[.72,.46,'gallery','Kerstgalerij'],[.5,.5,'fire'],[.5,.35,'book','Missieboek']]],
  hal:['Ontvangsthal',.5,[
-  [.50,.40,'salon','Naar de salon'],[.50,.65,'post','Brievenbus'],[.925,.475,'bibliotheek','Bibliotheek'],[.038,.55,'kaart','Kaartenkamer'],[.32,.42,'profile','Dossier'],[.60,.51,'gallery','Kerstgalerij'],[.715,.435,'beheer','Werkkamer']]],
+  [.50,.40,'salon','Naar de salon'],[.50,.65,'post','Brievenbus'],[.925,.475,'bibliotheek','Bibliotheek'],[.038,.55,'kaart','Kaartenkamer'],[.40,.53,'board','Activiteitenbord'],[.32,.42,'profile','Dossier'],[.60,.51,'gallery','Kerstgalerij'],[.715,.435,'beheer','Werkkamer']]],
  salon:['Salon',.50,[[.94,.45,'bibliotheek','Bibliotheek'],[.50,.72,'people','Gastenboek'],[.065,.48,'hal','Ontvangsthal'],[.50,.55,'fire']]],
  bibliotheek:['Bibliotheek',.50,[[.5,.686,'book','Missieboek'],[.227,.5,'kaart','Kaartenkamer'],[.92,.47,'salon','Salon'],[.38,.575,'profile','Dossier'],[.5,.54,'fire']]],
  kaart:['Kaartenkamer',.50,[[.50,.69,'map','Landkaart'],[.52,.40,'scope','Telescoop'],[.94,.45,'schat','Schatkamer'],[.07,.5,'bibliotheek','Bibliotheek']]],
@@ -137,6 +138,14 @@ export function explore(root,state,manage,exit){
    soundtrack(sound);notify(sound?'Kerstmuziek aan':'Kerstmuziek uit')
   }
   if(sound)chime(id==='post'||id==='sound'&&unread)
+  if(id==='bell')return settings(show,state)
+  if(id==='board')return board(show,state)
+  if(id.startsWith('notice-')){
+   const item=state.activities?.find(e=>e.id===id.slice(7))
+   if(item)show(item.title,'<p class="story opened">'+esc(item.body)+'</p>'+action('board','Activiteitenbord'))
+   return
+  }
+  if(id.startsWith('photo-'))return gallery(show,state,id)
   if(id==='gallery')return gallery(show,state)
   if(id.startsWith('repair-')){
    const m=state.missions.find(m=>m.id===Number(id.slice(7)))
@@ -151,6 +160,7 @@ export function explore(root,state,manage,exit){
   if(id.startsWith('mail-')){
    const m=state.letters.find(m=>m.id===Number(id.slice(5)))
    if(m)openMail(show,m,action,paint)
+   else perform('post')
    return
   }
   if(Object.hasOwn(rooms,id))return enter(id)
@@ -171,8 +181,8 @@ export function explore(root,state,manage,exit){
     show('Mijn post',inbox(state,team,joined,action))
     paint()
     break
-   case 'chat':if(joined)chatRoom(show,state,team);break
-   case 'menu':show('Het genootschap',action('intro','▷ Introfilm · 1 minuut')+action('routes','Alle kamers')+action('gallery','De kerstgalerij')+(joined?action('team','Teamkamer · '+esc(team.name)):'')+action('people','Spelers en mijn team')+action('profile','Mijn dossier')+action('book','Missies')+(state.me.admin?action('control','Beheer'):'')+action('exit','Uitloggen'));break
+   case 'chat':if(joined)chatRoom(show,state,team);else perform('board');break
+   case 'menu':show('Het genootschap',action('board','Activiteitenbord')+action('bell','🔔 Kerstbel en installatie')+action('intro','▷ Introfilm · 1 minuut')+action('routes','Alle kamers')+action('gallery','De kerstgalerij')+(joined?action('team','Teamkamer · '+esc(team.name)):'')+action('people','Spelers en mijn team')+action('profile','Mijn dossier')+action('book','Missies')+(state.me.admin?action('control','Beheer'):'')+action('exit','Uitloggen'));break
    case 'exit':exit();break
    case 'control':if(state.me.admin)manage();break
    case 'routes':show('Kies een kamer',action('gallery','✦ De kerstgalerij')+list()+'<h3>In deze kamer</h3>'+rooms[current][2].filter(x=>x[3]&&!rooms[x[2]]).map(x=>action(x[2],x[3])).join(''));break
@@ -206,8 +216,13 @@ export function explore(root,state,manage,exit){
  root.addEventListener('click',clicked);window.addEventListener('keydown',keys)
  enter('hal')
  return {
+  open:perform,
   location:()=>current,
   incoming(s){
+   if(q('#bulletin')&&state.activities?.[0]?.id!==s.activities?.[0]?.id){
+    state=s
+    board(show,state)
+   }
    if(q('#repair')||q('[data-act^="repair-"]')){
     const m=s.missions.find(x=>x.repaired&&!state.missions.find(y=>y.id===x.id)?.repaired)
     if(m){state=s;celebrate(m)}

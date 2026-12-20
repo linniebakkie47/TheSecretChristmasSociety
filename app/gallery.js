@@ -62,9 +62,11 @@ export function frameMission(show,m,team){
  }
 }
 
-export function gallery(show,state){
+export function gallery(show,state,focus){
  const teams=state.teams.filter(t=>t.confirmed.length===3)
  const works=state.missions.flatMap(m=>(m.frames||[]).map(f=>({...f,id:m.id,title:m.title,name:teams.find(t=>t.id===f.team)?.name||'Team'}))).sort((a,b)=>b.at-a.at)
+ const wanted=works.findIndex(w=>'photo-'+w.id+'-'+w.team===focus)
+ if(wanted>0)works.unshift(...works.splice(wanted,1))
  show('De kerstgalerij',`<section class="salonWall">
  <div class="kicker">✦ &nbsp; Het genootschap &nbsp; ✦</div>
  <h3>${works.length===1?'Eén meesterwerk':works.length+' meesterwerken'}</h3>
@@ -114,6 +116,7 @@ export function gallery(show,state){
       zoom.onclose=()=>zoom.remove()
       zoom.showModal()
      }
+     if(focus&&i===0&&wanted>=0&&button.isConnected&&button.closest("dialog").open){focus=null;button.click()}
     }catch{image.alt='Tik om opnieuw te laden';button.onclick=button.load}
    }
    observer.observe(button)

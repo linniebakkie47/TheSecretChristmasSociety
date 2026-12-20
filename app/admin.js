@@ -7,7 +7,7 @@ function localTime(at){
  return new Date(at-d.getTimezoneOffset()*60000).toISOString().slice(0,16)
 }
 export async function dashboard(view,s,invite=null,tab='people'){
- const {players,missions,questions,letters,chat}=await api('admin')
+ const {players,missions,questions,letters,chat,announcements,devices,bellRun}=await api('admin')
  const local=['localhost','127.0.0.1'].includes(location.hostname)
  const teams=s.teams.filter(t=>t.confirmed.length===3)
  const conversations=[...s.teams]
@@ -45,7 +45,7 @@ export async function dashboard(view,s,invite=null,tab='people'){
  <details ${open('people')}><summary>Spelers en codes</summary>
  ${invite?`<div class="invite"><h3>Code voor ${esc(invite.name)}</h3><code>${esc(invite.code)}</code>
  <p>Bewaar deze code nu. Hij wordt maar één keer getoond.</p>
- <textarea readonly aria-label="Uitnodiging">Beste ${esc(invite.name)}, je wordt verdacht van een kerstblunder. Meld je bij The Secret Christmas Society met je persoonlijke code ${esc(invite.code)}. Houd deze geheim. ${local?'Deze testcode werkt alleen op deze computer.':'Open https://bakkie.space/ op je telefoon.'}</textarea>
+ <textarea readonly aria-label="Uitnodiging">Beste ${esc(invite.name)}, je wordt verdacht van een kerstblunder. Meld je bij The Secret Christmas Society met je persoonlijke code ${esc(invite.code)}. Houd deze geheim. ${local?'Deze testcode werkt alleen op deze computer.':'Open https://bakkie.space/ in Safari of Chrome. Volg de installatiehulp en zet de kerstbel aan.'}</textarea>
  <button id="copy">Kopieer uitnodiging</button>${navigator.share?'<button id="share" class="secondary">Delen via…</button>':''}</div>`:''}
  ${players.length<15?`<form id="add"><label>Naam nieuwe speler<input name="person" required maxlength="80" autocomplete="off"></label><button>Voeg toe en maak code</button></form>`:''}
  <p class="muted">${local?'Lokale testcodes werken alleen op deze computer.':'Deel iedere uitnodiging privé met de juiste speler.'}</p>
@@ -59,6 +59,19 @@ export async function dashboard(view,s,invite=null,tab='people'){
  <p>Alle spelers kunnen het eerste antwoord bij het portret zien. Antwoorden twee en drie blijven privé. Wijzig je een vraag, dan worden alle antwoorden op die vraag gewist.</p>
  <form id="questions">${questions.map((v,i)=>`<label>Vraag ${i+1} · ${i?'privé':'openbaar binnen de groep'}<textarea required name="question" maxlength="250">${esc(v)}</textarea></label>`).join('')}
  <button>Vragen bewaren</button></form></details>
+ ${announcements?`<details ${open('bell')}><summary>🔔 Kerstbel · pushmeldingen</summary>
+ <p>${devices} aangemelde apparaten · ${bellRun?'Laatste controle '+date(bellRun):'Eerste controle volgt nog'}</p>
+ <p>Nieuwe missies, post, uitnodigingen, teamberichten, foto’s en het herstel van de ster geven automatisch een seintje. Een eigen bericht verschijnt ook op het activiteitenbord van de ontvangers. Zet geen codes of verrassingen op het vergrendelscherm.</p>
+ <form id="announcement">
+ <label>Voor wie?<select name="recipient" required><option value="">Kies ontvanger</option>
+ ${targets.map(([key,name])=>`<option value="${key}">${esc(name)}</option>`).join('')}</select></label>
+ <label>Titel<input name="heading" required maxlength="75"></label>
+ <label>Melding<textarea name="body" rows="3" maxlength="240" required></textarea></label>
+ <label>Moment (${zone})<input type="datetime-local" name="moment" value="${localTime(Date.now()+3600000)}"></label>
+ <button type="submit">Inplannen</button><button type="submit" class="secondary" value="now">Nu versturen</button></form>
+ <p class="muted">De kerstbel controleert elke minuut. Geaccepteerd betekent dat de pushdienst het bericht heeft aangenomen. Toestemming en telefooninstellingen bepalen of het verschijnt.</p>
+ ${announcements.sort((a,b)=>b.at-a.at).map(a=>`<hr><strong>${esc(a.title)}</strong><p>${esc(a.body)}</p><p>${esc(recipient(a))} · ${date(a.at)}</p>
+ ${a.at>Date.now()?`<button class="secondary" data-cancel="${a.id}">Planning annuleren</button>`:a.finished?`<p>Op het bord · ${a.accepted} geaccepteerd · ${a.failed} mislukt</p>`:'Wordt verwerkt'}`).join('')}</details>`:'<p>Pushmeldingen beheer je op bakkie.space.</p>'}
  <details ${open('letters')}><summary>Brievenbus</summary>
  <p>Je kunt een brief sturen aan iedereen, één speler of een compleet team. Een tijd in het verleden bezorgt de brief meteen. Een wijziging zet de leesstatus terug.</p>
  ${letters.map(l=>`<hr><b>${esc(l.title)}</b><p>${esc(recipient(l))} · ${date(l.at)} · ${l.at>Date.now()?'Gepland':'Bezorgd'}</p>
@@ -84,6 +97,24 @@ export async function dashboard(view,s,invite=null,tab='people'){
  }}
  const q=sel=>view.querySelector(sel)
  view.querySelectorAll('[data-print]').forEach(b=>b.onclick=()=>printStar(missions.find(m=>m.id===Number(b.dataset.print)).seal))
+ const announcement=q('#announcement')
+ if(announcement)announcement.onsubmit=run(announcement.querySelector('button'),async e=>{
+  const f=announcement.elements
+  const [scope,id]=f.recipient.value.split(':')
+  const now=e.submitter?.value==='now'
+  const at=now?Date.now():new Date(f.moment.value).getTime()
+  if(!now&&!(at>Date.now()))return notify('Kies een tijd in de toekomst.')
+  const title=f.heading.value.trim(),body=f.body.value.trim()
+  if(!confirm((now?'Nu versturen':'Inplannen voor '+date(at))+' · '+f.recipient.selectedOptions[0].textContent+'?\n'+title+'\n'+body))return
+  await post('announcement',{scope,target:id?Number(id):null,at,title,body})
+  await dashboard(view,s,null,'bell')
+  notify(now?'Melding klaargezet':'Melding ingepland')
+ })
+ view.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=run(b,async()=>{
+  if(!confirm('Geplande melding annuleren?'))return
+  await post('cancel-announcement',{id:b.dataset.cancel})
+  await dashboard(view,s,null,'bell')
+ }))
  const add=q('#add')
  if(add)add.onsubmit=run(add.querySelector('button'),async()=>{
   const name=add.elements.person.value.trim()
@@ -163,6 +194,7 @@ export async function dashboard(view,s,invite=null,tab='people'){
     data.target=id?Number(id):null
    }
    if(!letter){
+    data.compass=compass
     data.finale=finale
     data.rewards=prizes.map(p=>p.value.trim())
     if(fields.coords.value)return notify('Verdeel eerst de coördinaten en wis daarna het invoerveld.')

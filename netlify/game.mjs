@@ -1,3 +1,4 @@
+import {bells,event,feed,subscribe} from './bells.mjs'
 import {createHash,randomBytes,randomInt} from 'node:crypto'
 export const hash=s=>createHash('sha256').update(s).digest('hex')
 function check(ok,status=400,message='Controleer de ingevulde gegevens.'){
@@ -31,7 +32,15 @@ export function play(g,route,d,token,headers,isAdmin){
  check(me,401,'Log opnieuw in.')
  const team=teams.find(t=>t.id===me.teamId),joined=team?.confirmed.includes(uid)
  const member=joined?team.id:null
- if(route==='logout'){
+ const bell=bells(g)
+ if(route==='subscribe'){
+  check(subscribe(g,d.sub,token,uid),400,'Deze browser ondersteunt de kerstbel nog niet.')
+  event(g,'De kerstbel staat aan','Tik om het activiteitenbord te openen.','board',{scope:'player',target:uid,hidden:true})
+  return {ok:true}
+ }
+ if(route==='unsubscribe'||route==='logout'){
+  bell.devices=bell.devices.filter(x=>x.token!==token)
+  if(route==='unsubscribe')return {ok:true}
   g.sessions=g.sessions.filter(s=>s.key!==token)
   headers.set('Set-Cookie','session=; Secure; HttpOnly; Path=/; Max-Age=0')
   return {ok:true}
@@ -49,7 +58,7 @@ export function play(g,route,d,token,headers,isAdmin){
  const program=()=>missions.slice().sort((a,b)=>a.at-b.at)
  if(route==='state'||route==='pulse'){
   const {code,...self}=me
-  return {me:self,questions,teams,letters:mail(false),chat:chat.filter(m=>m.teamId===member),
+  return {activities:feed(g,uid),pushKey:bell.keys.publicKey,subscribed:bell.devices.some(d=>d.token===token),me:self,questions,teams,letters:mail(false),chat:chat.filter(m=>m.teamId===member),
    players:players.map(p=>{
     const row={id:p.id,alias:p.alias||p.name,online:p.id===uid||online.has(p.id)}
     if(row.online)Object.assign(row,{room:online.get(p.id)||'hal',photo:p.photo,teamId:p.teamId,blunder:p.answers[0]||''})
@@ -65,6 +74,7 @@ export function play(g,route,d,token,headers,isAdmin){
   if(!l.read.includes(uid))l.read.push(uid)
  }else if(route==='chat'){
   check(joined,403)
+  event(g,'Bericht in de teamkamer','Een teamgenoot heeft iets geschreven.','chat',{scope:'team',target:member,except:uid})
   chat.push({id:chat.length+1,alias:me.alias||me.name,teamId:member,body:str(d.body,1000),at:now})
  }else if(route==='profile'){
   check(!d.questions||JSON.stringify(d.questions)===JSON.stringify(questions),409,'Vragen gewijzigd. Open je profiel opnieuw.')
@@ -84,16 +94,20 @@ export function play(g,route,d,token,headers,isAdmin){
   for(const id of ids){
    const p=players.find(p=>p.id===id)
    check(p&&!p.teamId&&online.has(id),409,'Deze speler is bezet of offline.')
+   event(g,'Teamuitnodiging','Wil je meedoen met '+group.name+'?','people',{scope:'player',target:id,source:'invite-'+id})
    p.teamId=group.id
    group.members.push(id)
   }
   if(!team){teams.push(group);me.teamId=group.id}
  }else if(route==='confirm'){
   check(team)
+  bell.events=bell.events.filter(e=>e.source!=='invite-'+uid)
   if(!joined)team.confirmed.push(uid)
   if(!team.slot&&team.confirmed.length===3)team.slot=1+teams.filter(t=>t.slot).length
  }else if(route==='leave'||route==='decline'){
   check(team&&!team.slot&&(route!=='decline'||!joined),409)
+  const expired=uid===team.organizerId?team.members:[uid]
+  bell.events=bell.events.filter(e=>!expired.some(id=>e.source==='invite-'+id))
   if(uid===team.organizerId){
    for(const p of players)if(p.teamId===team.id)p.teamId=null
    g.teams=teams.filter(t=>t!==team)
@@ -112,6 +126,7 @@ export function play(g,route,d,token,headers,isAdmin){
   if(!m.repaired){
    check(m.seal===d.seal,400,'De zegels passen nog niet. Begin bovenaan en lees met de klok mee.')
    m.repaired=true
+   event(g,'De Noordster straalt weer!','Drie stukken, één licht. Maak nu jullie teamportret.','book')
   }
  }else if(route==='done'){
   check(team?.slot)
@@ -127,10 +142,23 @@ export function play(g,route,d,token,headers,isAdmin){
   m.frames??=[]
   m.frames.push({team:member,caption,at:now})
   m.done.push(member)
+  event(g,team.name+' heeft een missie voltooid!',m.title+' · Bekijk het schilderij in de kerstgalerij.','photo-'+m.id+'-'+member,{except:uid})
+  if(m.compass)event(g,'Een kaartstuk gevonden',team.name+' heeft een deel van het kompas ontcijferd.','book',{except:uid})
   return {mission:m.id,team:member,photo}
  }else{
   check(me.admin,403)
-  if(route==='admin')return {players:players.map(({id,name,alias,teamId})=>({id,name,alias,teamId})),missions:program(),questions,letters:mail(true),chat}
+  if(route==='announcement'){
+   check(d.scope==='all'||d.scope==='player'&&players.some(p=>p.id===d.target)||d.scope==='team'&&teams.some(t=>t.id===d.target&&t.slot))
+   check(Number.isSafeInteger(d.at)&&d.at>0&&d.at<8640000000000000)
+   const ev=event(g,str(d.title,75),str(d.body,240),'board',{scope:d.scope,target:d.scope==='all'?null:d.target,at:Math.max(now,d.at),manual:true})
+   return {id:ev.id}
+  }
+  if(route==='cancel-announcement'){
+   check(bell.events.some(e=>e.manual&&e.id===d.id&&e.at>now),409,'Dit bericht is al vrijgegeven.')
+   bell.events=bell.events.filter(e=>e.id!==d.id)
+   return {ok:true}
+  }
+  if(route==='admin')return {bellRun:bell.lastRun,devices:bell.devices.length,announcements:bell.events.filter(e=>e.manual).map(({queue,lease,...e})=>e),players:players.map(({id,name,alias,teamId})=>({id,name,alias,teamId})),missions:program(),questions,letters:mail(true),chat}
   if(route==='add'||route==='reset'){
    const code=randomBytes(8).toString('hex').toUpperCase()
    if(route==='add'){
@@ -139,6 +167,7 @@ export function play(g,route,d,token,headers,isAdmin){
    }else{
     const p=players.find(p=>p.id===d.id)
     check(p&&p!==me)
+    bell.devices=bell.devices.filter(x=>x.uid!==p.id)
     p.code=hash(code)
     g.sessions=g.sessions.filter(s=>s.id!==p.id)
    }
@@ -159,6 +188,7 @@ export function play(g,route,d,token,headers,isAdmin){
    check(item)
    Object.assign(item,{title:str(d.title,150),body:str(d.body,10000),at:d.at})
    if(route==='mission'){
+    if(d.compass===true)item.compass=true
     item.done??=[]
     if(d.finale===true&&!item.finale){
      check(!item.done.length,409,'Deze missie is al gespeeld.')
@@ -173,6 +203,12 @@ export function play(g,route,d,token,headers,isAdmin){
    }else{
     check(d.scope==='all'||d.scope==='player'&&players.some(p=>p.id===d.target)||d.scope==='team'&&teams.some(t=>t.id===d.target))
     Object.assign(item,{scope:d.scope,target:d.scope==='all'?null:d.target,read:[]})
+   }
+   const source=route+'-'+item.id
+   const old=bell.events.find(e=>e.source===source)
+   if(!old||old.at!==item.at||item.at>now){
+    if(route==='letter')event(g,'Nieuwe kerstpost','Een verzegelde brief ligt voor je klaar.','mail-'+item.id,{source,at:item.at,scope:item.scope,target:item.target})
+    else event(g,'Het missieboek is geopend',item.title,'book',{source,at:item.at})
    }
    return {id:item.id,ok:true}
   }else check(false,404)

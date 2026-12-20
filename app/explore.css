@@ -98,3 +98,11 @@ main:has(.world){width:100%;padding:0}
  #starPrint h1,#starPrint p{color:black}
  #starPrint svg{width:100%;max-height:65vh}
 }
+#bulletin .notice{display:grid;gap:6px;text-align:left;background:linear-gradient(115deg,#fff1ce,#dfbf88);color:#322115;border:3px ridge #c49a51;padding:14px;overflow-wrap:anywhere}
+.notice strong{font:700 1.15rem Georgia}
+.notice span,.notice small{font:400 .94rem/1.45 system-ui}
+.notice small{color:#71421d;font-size:.8rem}
+.installGuide li{margin:.65rem 0}
+.installGuide ol{padding-left:1.3rem}
+#app .installGuide details{padding:10px;margin:6px 0}
+#bellStatus{color:#ffe1a0}

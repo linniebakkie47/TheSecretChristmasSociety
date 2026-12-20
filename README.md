@@ -27,7 +27,7 @@ Op het inlogscherm staat de verticale introfilm van één minuut. Bij de eerste 
 
 De beheerder maakt de eerste persoonlijke code onder Beheer → Spelers en codes. Kopieer de uitnodiging of kies Delen op ondersteunde apparaten. De ontvanger kan de lokale app alleen gebruiken op deze Mac.
 
-Post toont de brief, de actuele teamuitnodiging of teamstatus, en na teambevestiging de vrijgegeven missies. Een gouden stip markeert wijzigingen sinds het laatste bezoek in deze browser. De app controleert gewoonlijk elke vier seconden bij een actief spelvenster. Sluit een open dialoog om updates te zien. In Beheer kun je brieven inplannen voor iedereen, een compleet team of een speler. Open in de hal de brievenbus en tik op het lakzegel. Het kerstbelletje volgt de muziekknop. Bezorging gebeurt in de app, zonder push of WhatsApp.
+Post toont de brief, de actuele teamuitnodiging of teamstatus, en na teambevestiging de vrijgegeven missies. Een gouden stip markeert wijzigingen sinds het laatste bezoek in deze browser. De app controleert gewoonlijk elke vier seconden bij een actief spelvenster. Sluit een open dialoog om updates te zien. In Beheer kun je brieven inplannen voor iedereen, een compleet team of een speler. Open in de hal de brievenbus en tik op het lakzegel. Het kerstbelletje volgt de muziekknop. Op de lokale Python-server blijven meldingen binnen de app. Op Netlify is de kerstbel beschikbaar.
 
 Via Kamers vind je na bevestiging je eigen teamkamer. Tik op de tafel om te schrijven. Teamleden en de beheerder kunnen het gesprek lezen. De lokale database bewaart brieven, leesstatus en gesprekken.
 
@@ -45,8 +45,15 @@ De Python-server gebruikt de standaardbibliotheek. Op een nieuwe computer maakt 
 
 ## Hosting
 
-Deze versie draait op één Mac. Een statische publicatie van app/ levert geen werkende spelserver op. Voor een online versie zijn een gehoste API, blijvende opslag en een veilige HTTPS-configuratie nodig. Publiceer nooit de volledige projectmap als website.
+De lokale ontwikkelversie draait op één Mac. Een statische publicatie van app/ levert geen werkende spelserver op. Voor een online versie zijn een gehoste API, blijvende opslag en een veilige HTTPS-configuratie nodig. Publiceer nooit de volledige projectmap als website.
 
 ## Vertelling
 
 De introfilm gebruikt de Nederlandse opname van Bram. De bronopname blijft buiten Git. De film bevat het vertrek om 11.00 uur op tweede kerstdag.
+
+
+## Kerstbel en activiteitenbord
+
+Open bakkie.space via Safari of Chrome. Voeg de webapp toe aan het beginscherm, open het stericoon en meld je aan. Kies Menu → Kerstbel en installatie om push aan of uit te zetten. De eerste aanmelding van de kerstbel geeft een proefmelding. De knop werkt per apparaat. Bij uitloggen vervalt de koppeling. Bewaar je persoonlijke code. Privépost en chatinhoud blijven binnen de app.
+
+Beheer → Kerstbel toont hoeveel apparaten zijn aangemeld en wanneer de geplande functie voor het laatst heeft gedraaid. De planning gebruikt de tijdzone die bij het invoerveld staat. De Netlify-functie controleert elke minuut in productie. Bij een storing kan een melding later aankomen. Het activiteitenbord blijft ook zonder push beschikbaar. De productieomgeving gebruikt PostgreSQL, de lokale server SQLite. Test de planning zonder externe berichten met `node tests/bells.mjs`.
