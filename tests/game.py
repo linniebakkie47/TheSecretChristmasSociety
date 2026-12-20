@@ -62,6 +62,12 @@ def play(base, code):
         assert me['answers'] == answers and me['alias'] == f'Ster {i}'
         ids.append(me['id'])
     assert len(set(ids)) == 15
+    guest.call('trace', {'room':'schat'}, reject=400)
+    for room in ['kaart','kaart','hal','bibliotheek']:
+        guest.call('trace', {'room':room})
+    assert guest.state()['me']['traces'] == ['kaart','hal','bibliotheek']
+    assert not players[0].state()['me'].get('traces')
+    print('Persoonlijke lichtsporen in vrije volgorde en zonder dubbeltelling gecontroleerd')
     for player in players:
         player.call('pulse', {'tab':'main'})
     shared = next(p for p in guest.state()['players'] if p['id'] == ids[2])

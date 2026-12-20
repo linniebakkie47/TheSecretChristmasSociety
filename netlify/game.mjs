@@ -81,7 +81,11 @@ export function play(g,route,d,token,headers,isAdmin){
     return m
    })}
  }
- if(route==='guestbook'){
+ if(route==='trace'){
+  check(['hal','bibliotheek','kaart'].includes(d.room),400,'Onbekend lichtspoor.')
+  me.traces??=[]
+  if(!me.traces.includes(d.room))me.traces.push(d.room)
+ }else if(route==='guestbook'){
   const body=str(d.body,400)
   g.notes??=[]
   g.noteSeq=(g.noteSeq||0)+1

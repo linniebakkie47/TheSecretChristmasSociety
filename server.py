@@ -82,6 +82,8 @@ def init():
         db.execute("INSERT OR IGNORE INTO slots(team) SELECT teamId FROM players WHERE confirmed=1 AND teamId IS NOT NULL GROUP BY teamId HAVING COUNT(*)=3 ORDER BY teamId")
         db.executemany("INSERT OR IGNORE INTO questions VALUES(?,?)", enumerate(DEFAULT_QUESTIONS))
         db.execute("UPDATE questions SET label=? WHERE id=0 AND label='Jouw kerstblunder'", (DEFAULT_QUESTIONS[0],))
+        if "traces" not in {r[1] for r in db.execute("PRAGMA table_info(players)")}:
+            db.execute("ALTER TABLE players ADD COLUMN traces TEXT DEFAULT '[]'")
         if "room" not in {r[1] for r in db.execute("PRAGMA table_info(presence)")}:
             db.execute("ALTER TABLE presence ADD COLUMN room TEXT DEFAULT 'salon'")
         if "organizerId" not in {r[1] for r in db.execute("PRAGMA table_info(teams)")}:
@@ -192,7 +194,7 @@ def api(db, route, data, token, headers):
         headers["Set-Cookie"] = "session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0"
         return {"ok": True}
 
-    me = q("""SELECT id,name,alias,photo,answers,teamId,admin FROM players
+    me = q("""SELECT id,name,alias,photo,answers,traces,teamId,admin FROM players
               JOIN sessions ON player=id WHERE token=? AND expires>?""", (token,now)).fetchone()
     check(me, "Log opnieuw in.", 401)
     uid, team = me["id"], me["teamId"]
@@ -223,7 +225,7 @@ def api(db, route, data, token, headers):
             group = q("SELECT id,confirmed FROM players WHERE teamId=?", (t["id"],)).fetchall()
             slot = q("SELECT slot FROM slots WHERE team=?", (t["id"],)).fetchone()
             teams.append(dict(t, slot=slot[0] if slot else None, members=[p[0] for p in group], confirmed=[p[0] for p in group if p[1]]))
-        return dict(me=dict(me, answers=json.loads(me["answers"]), admin=bool(me["admin"])),
+        return dict(me=dict(me, traces=json.loads(me["traces"]), answers=json.loads(me["answers"]), admin=bool(me["admin"])),
                     players=players, teams=teams, missions=missions(q,member=member), questions=questions(q),
                     notes=[dict(n) for n in q("SELECT * FROM notes ORDER BY id DESC")], letters=letters(q,uid,member), chat=chat(q,member))
     if route == '/api/repair':
@@ -238,7 +240,13 @@ def api(db, route, data, token, headers):
         pic = q("SELECT photo FROM paintings p JOIN missions m ON m.id=p.mission WHERE p.mission=? AND p.team=? AND m.at<=?", (number(data.get("id")),number(data.get("team")),int(now*1000))).fetchone()
         check(pic,"Schilderij niet gevonden.",404)
         return {"photo":pic[0]}
-    if route == '/api/guestbook':
+    if route == '/api/trace':
+        room = data.get('room')
+        check(room in ('hal','bibliotheek','kaart'), 'Onbekend lichtspoor.')
+        traces = json.loads(me['traces'])
+        if room not in traces:
+            q("UPDATE players SET traces=? WHERE id=?", (json.dumps(traces+[room]),uid))
+    elif route == '/api/guestbook':
         q("INSERT INTO notes(author,alias,body,at) VALUES(?,?,?,?)",(uid,me['alias'] or me['name'],string(data.get("body"),400),int(now*1000)))
     elif route == '/api/remove-note':
         check(q("DELETE FROM notes WHERE id=? AND (author=? OR ?)",(number(data.get('id')),uid,me['admin'])).rowcount,"Je kunt alleen eigen groeten verwijderen.",403)
