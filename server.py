@@ -64,6 +64,7 @@ def init():
             teamId INTEGER, confirmed INTEGER DEFAULT 0);
         CREATE TABLE IF NOT EXISTS teams(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
         CREATE TABLE IF NOT EXISTS missions(id INTEGER PRIMARY KEY, title TEXT, body TEXT, at INTEGER);
+        CREATE TABLE IF NOT EXISTS finale(mission INTEGER PRIMARY KEY, seal TEXT, repaired INTEGER DEFAULT 0);
         CREATE TABLE IF NOT EXISTS paintings(mission INTEGER, team INTEGER, photo TEXT, caption TEXT, at INTEGER, PRIMARY KEY(mission,team));
         CREATE TABLE IF NOT EXISTS done(mission INTEGER, team INTEGER, PRIMARY KEY(mission,team));
         CREATE TABLE IF NOT EXISTS presence(token TEXT, tab TEXT, seen REAL, PRIMARY KEY(token,tab));
@@ -100,6 +101,11 @@ def missions(q, admin=False, member=None):
         mid = row["id"]
         done = [d[0] for d in q("SELECT team FROM done WHERE mission=?", (mid,))]
         item = dict(row, done=done, frames=[dict(f) for f in q("SELECT team,caption,at FROM paintings WHERE mission=?", (mid,))])
+        star = q("SELECT seal,repaired FROM finale WHERE mission=?", (mid,)).fetchone()
+        if star:
+            item.update(finale=True,repaired=bool(star[1]))
+            if admin:
+                item["seal"] = star[0]
         if admin:
             prizes = dict(q("SELECT slot,body FROM prizes WHERE mission=?", (mid,)))
             item["rewards"] = [prizes.get(i, "") for i in range(1,6)]
@@ -218,6 +224,14 @@ def api(db, route, data, token, headers):
         return dict(me=dict(me, answers=json.loads(me["answers"]), admin=bool(me["admin"])),
                     players=players, teams=teams, missions=missions(q,member=member), questions=questions(q),
                     letters=letters(q,uid,member), chat=chat(q,member))
+    if route == '/api/repair':
+        check(member and q("SELECT 1 FROM slots WHERE team=?",(member,)).fetchone(),"Bevestig je team.",403)
+        mid = number(data.get("id"))
+        star = q("SELECT seal,repaired FROM finale JOIN missions ON mission=id WHERE mission=? AND at<=?",(mid,int(now*1000))).fetchone()
+        check(star,"Nog niet beschikbaar.",404)
+        check(star[1] or data.get("seal")==star[0],"De zegels passen nog niet. Begin bovenaan en lees met de klok mee.")
+        q("UPDATE finale SET repaired=1 WHERE mission=?",(mid,))
+        return {"ok":True}
     if route == '/api/painting':
         pic = q("SELECT photo FROM paintings p JOIN missions m ON m.id=p.mission WHERE p.mission=? AND p.team=? AND m.at<=?", (number(data.get("id")),number(data.get("team")),int(now*1000))).fetchone()
         check(pic,"Schilderij niet gevonden.",404)
@@ -282,6 +296,7 @@ def api(db, route, data, token, headers):
             mid = number(data.get("id"))
             check(q("SELECT 1 FROM missions WHERE id=? AND at<=?",(mid,int(now*1000))).fetchone(),
                   "Deze missie is niet beschikbaar.",404)
+            check(not q("SELECT 1 FROM finale WHERE mission=? AND repaired=0",(mid,)).fetchone(),"Herstel eerst samen de Noordster.",409)
             check(not q("SELECT 1 FROM done WHERE mission=? AND team=?", (mid,team)).fetchone(),"Een teamgenoot heeft deze missie al ingelijst.",409)
             photo = string(data.get("photo"),700000)
             check(photo.startswith("data:image/jpeg;base64,"))
@@ -320,6 +335,9 @@ def api(db, route, data, token, headers):
                 mid = number(data["id"])
                 check(q("UPDATE missions SET title=?,body=?,at=? WHERE id=?",
                         (*values,number(data["id"]))).rowcount,"Onbekende missie.")
+            if data.get("finale") is True and not q("SELECT 1 FROM finale WHERE mission=?",(mid,)).fetchone():
+                check(not q("SELECT 1 FROM done WHERE mission=?",(mid,)).fetchone(),"Deze missie is al gespeeld.",409)
+                q("INSERT INTO finale(mission,seal) VALUES(?,?)",(mid,str(100000000+secrets.randbelow(900000000))))
             if "rewards" in data:
                 prizes = data["rewards"]
                 check(isinstance(prizes,list) and len(prizes)==5)

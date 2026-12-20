@@ -21,7 +21,7 @@ for name in ["visuele-identiteit", "mobiele-interface"]:
             assert response.read() == source.read()
 print("Beide ontwerpbladen laden correct")
 from pathlib import Path
-for name in ['common.js','player.js','admin.js','explore.js','panorama.js','practice.js','film.js','gallery.js','post.js','mission-ideas.js']:
+for name in ['common.js','player.js','admin.js','explore.js','panorama.js','northstar.js','film.js','gallery.js','post.js','mission-ideas.js']:
     with urlopen(base+name) as r:
         assert 'javascript' in r.headers.get_content_type()
 with urlopen(base+'huisstijl.html') as r:

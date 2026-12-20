@@ -8,7 +8,7 @@ Dubbelklik op start.command en open http://127.0.0.1:8000/ op de Mac. Python 3.9
 4. Tik in de salon op een online portret en verstuur één uitnodiging. Kies daarna een tweede speler. Alle drie moeten akkoord zijn. Bij afwijzing is iedereen weer vrij. Een compleet team blijft vast.
 5. Voeg onder Beheer → Missieprogramma een opdracht en tijdstip toe. Gebruik de lokale tijd van je Mac. Een teamlid kan namens het trio afronden. Vernieuw het beheer voor de actuele tussenstand.
 
-Let op bij oefenen. Gebruik Probeer de oefenkamer voor fictieve spelers die automatisch reageren. Er is geen verwijderknop voor spelers in het echte spel. Gebruik voor uitgebreide tests de geïsoleerde proef via `python3 tests/game.py`. Controleer de draaiende app via `python3 tests/preview.py`. De map private/ bevat spelgegevens, waaronder foto's. Houd deze map, beheer-code.txt en SCHOOLBUS.md privé.
+Er is geen verwijderknop voor spelers in het echte spel. Gebruik voor uitgebreide tests de geïsoleerde proef via `python3 tests/game.py`. Controleer de draaiende app via `python3 tests/preview.py`. De map private/ bevat spelgegevens, waaronder foto's. Houd deze map, beheer-code.txt en SCHOOLBUS.md privé.
 
 [Stijlgids](http://127.0.0.1:8000/huisstijl.html) · [Huisstijlregels](design/HUISSTIJL.md) · [Backlog](docs/backlog.md)
 
@@ -19,7 +19,7 @@ Na het inloggen sta je in de ontvangsthal. Veeg horizontaal of gebruik de pijlen
 
 In de salon kun je online portretten kiezen. Open het gastenboek voor het teamoverzicht, de lijst met offline namen en uitnodigingen. Het missieboek in de bibliotheek toont vrijgegeven opdrachten voor bevestigde trio’s. De kaartenkamer bevat een telescoop en een fictieve kaart.
 
-De sterrenjacht is een extra individuele zoektocht. De drie sterren blijven per speler in deze browser opgeslagen. De oefenkamer begint steeds opnieuw en gebruikt geen echte spelers. Kies ☰ → Probeer de oefenkamer of gebruik de knop onder het inlogformulier. Via ☰ → Oefenkamer sluiten keer je terug.
+Drie lichtsporen openen een kist met de leesrichting van de zegels. Sla in het missieprogramma de finale op om de Noordster te kunnen afdrukken.
 
 ## Film, muziek en post
 
@@ -29,7 +29,7 @@ De beheerder maakt de eerste persoonlijke code onder Beheer → Spelers en codes
 
 Post toont de brief, de actuele teamuitnodiging of teamstatus, en na teambevestiging de vrijgegeven missies. Een gouden stip markeert wijzigingen sinds het laatste bezoek in deze browser. De app controleert gewoonlijk elke vier seconden bij een actief spelvenster. Sluit een open dialoog om updates te zien. In Beheer kun je brieven inplannen voor iedereen, een compleet team of een speler. Open in de hal de brievenbus en tik op het lakzegel. Het kerstbelletje volgt de muziekknop. Bezorging gebeurt in de app, zonder push of WhatsApp.
 
-Via Kamers vind je na bevestiging je eigen teamkamer. Tik op de tafel om te schrijven. Teamleden en de beheerder kunnen het gesprek lezen. De lokale database bewaart brieven, leesstatus en gesprekken. In de oefenkamer verdwijnen wijzigingen na afsluiten.
+Via Kamers vind je na bevestiging je eigen teamkamer. Tik op de tafel om te schrijven. Teamleden en de beheerder kunnen het gesprek lezen. De lokale database bewaart brieven, leesstatus en gesprekken.
 
 Via Beheer → Kerstvragen wijzig je de drie vragen. Een wijziging wist na bevestiging de antwoorden op de betreffende vraag. Via Missieprogramma bekijk en plan je zes voorbeelden. Bewaar één formulier tegelijk.
 

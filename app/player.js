@@ -1,3 +1,4 @@
+import {starCard} from './northstar.js'
 import {post, refresh, esc, notify} from './common.js'
 
 const blunders = [
@@ -51,7 +52,7 @@ function room(s,team,rooms){
   return `<section class="hall">
     <div class="mantel"><img src="${img('noordster')}" alt=""><div class="kicker">✦ Het genootschap ✦</div><h1>Wie is waar?</h1></div>
     <div class="gathering"><p class="live"><i></i> ${online.length} online · ${s.players.length} ${s.players.length===1?'lid':'leden'}</p>
-    ${s.me.admin&&online.length===1&&free?'<button data-act="control">Spelers toevoegen en codes maken</button><button class="secondary practice">Probeer de oefenkamer</button>':''}
+    ${s.me.admin&&online.length===1&&free?'<button data-act="control">Spelers toevoegen en codes maken</button>':''}
     <p>${free&&online.length===1?'':free?'Tik op een portret om een medeplichtige te vragen.':team?.members.length===3?'Alle plekken in je team zijn gereserveerd.':'Er ligt een uitnodiging voor je klaar.'}</p>
     <div class="portraits">${portraits}</div>
     ${online.length===1 && free?'<p class="muted">Je bent de eerste bij het haardvuur. Zodra iemand inlogt, verschijnt hier een portret.</p>':''}
@@ -83,7 +84,8 @@ function missions(list, team) {
     return `<section class="card">
       <p class="muted">${time}</p><h3>${esc(m.title)}</h3>
       <p>${esc(m.body).replaceAll('\n','<br>')}</p>
-      ${m.done.includes(team.id) ? `<strong>Voltooid door jullie team</strong><button class="secondary" data-act="gallery">Bekijk de kerstgalerij</button>${m.reward?`<article class="story opened"><b>✦ Alleen voor jullie team</b>\n${esc(m.reward)}</article>`:''}` :
+      ${m.finale?starCard(m,team):''}
+      ${m.finale&&!m.repaired?'':m.done.includes(team.id) ? `<strong>Voltooid door jullie team</strong><button class="secondary" data-act="gallery">Bekijk de kerstgalerij</button>${m.reward?`<article class="story opened"><b>✦ Alleen voor jullie team</b>\n${esc(m.reward)}</article>`:''}` :
         `<button data-act="frame-${m.id}">📷 Foto maken en afronden</button>${errorBox}`}
     </section>`
   }).join('') : '<p class="card">De eerste missie is nog geheim. Kom later terug!</p>'}`

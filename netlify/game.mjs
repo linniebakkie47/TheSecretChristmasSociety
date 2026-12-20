@@ -1,4 +1,4 @@
-import {createHash,randomBytes} from 'node:crypto'
+import {createHash,randomBytes,randomInt} from 'node:crypto'
 export const hash=s=>createHash('sha256').update(s).digest('hex')
 function check(ok,status=400,message='Controleer de ingevulde gegevens.'){
  if(!ok)throw Object.assign(new Error(message),{http:status})
@@ -54,7 +54,7 @@ export function play(g,route,d,token,headers,isAdmin){
     const row={id:p.id,alias:p.alias||p.name,online:p.id===uid||online.has(p.id)}
     if(row.online)Object.assign(row,{room:online.get(p.id)||'hal',photo:p.photo,teamId:p.teamId,blunder:p.answers[0]||''})
     return row
-   }),missions:program().filter(m=>m.at<=now).map(({rewards,...m})=>{
+   }),missions:program().filter(m=>m.at<=now).map(({rewards,seal,...m})=>{
     if(member&&m.done.includes(member)&&rewards?.[team.slot-1])m.reward=rewards[team.slot-1]
     return m
    })}
@@ -105,10 +105,19 @@ export function play(g,route,d,token,headers,isAdmin){
   const m=missions.find(m=>m.id===d.id&&m.at<=now)
   check(m?.frames?.some(f=>f.team===d.team),404)
   return {mission:m.id,team:d.team}
+ }else if(route==='repair'){
+  check(team?.slot,403)
+  const m=missions.find(m=>m.id===d.id&&m.at<=now&&m.finale)
+  check(m,404)
+  if(!m.repaired){
+   check(m.seal===d.seal,400,'De zegels passen nog niet. Begin bovenaan en lees met de klok mee.')
+   m.repaired=true
+  }
  }else if(route==='done'){
   check(team?.slot)
   const m=missions.find(m=>m.id===d.id&&m.at<=now)
   check(m,404)
+  check(!m.finale||m.repaired,409,'Herstel eerst samen de Noordster.')
   check(!m.done.includes(member),409,'Een teamgenoot heeft deze missie al ingelijst.')
   const photo=str(d.photo,700000)
   check(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(photo))
@@ -151,6 +160,12 @@ export function play(g,route,d,token,headers,isAdmin){
    Object.assign(item,{title:str(d.title,150),body:str(d.body,10000),at:d.at})
    if(route==='mission'){
     item.done??=[]
+    if(d.finale===true&&!item.finale){
+     check(!item.done.length,409,'Deze missie is al gespeeld.')
+     item.finale=true
+     item.seal=String(randomInt(100000000,1000000000))
+     item.repaired=false
+    }
     if(d.rewards!==undefined){
      check(Array.isArray(d.rewards)&&d.rewards.length===5)
      item.rewards=d.rewards.map(x=>str(x,2000,true))

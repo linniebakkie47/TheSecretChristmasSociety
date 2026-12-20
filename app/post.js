@@ -34,8 +34,8 @@ export function renderChat(messages){
  box.dataset.last=messages.at(-1)?.id||0
  if(bottom)box.scrollTop=box.scrollHeight
 }
-export function chatRoom(show,state,team,practice){
- show(team.name,`<p class="muted">${practice?'Oefenkamer · berichten verdwijnen na het oefenen.':'Je team en de beheerder kunnen deze berichten lezen. Ze worden bewaard.'}</p>
+export function chatRoom(show,state,team){
+ show(team.name,`<p class="muted">Je team en de beheerder kunnen deze berichten lezen. Ze worden bewaard.</p>
  <div id="conversation" role="log" aria-live="polite"></div>
  <form id="sendChat"><label>Bericht aan je team<textarea required maxlength="1000" rows="2" name="body"></textarea></label><p class="error" role="alert"></p><button>Plaats bericht</button></form>`)
  renderChat(state.chat)
@@ -48,8 +48,7 @@ export function chatRoom(show,state,team,practice){
   try{
    await post('chat',{body})
    f.reset();f.querySelector('.error').textContent=''
-   if(practice)renderChat(state.chat)
-   else await refresh(true)
+   await refresh(true)
    const log=document.querySelector('#conversation')
    if(log)log.scrollTop=log.scrollHeight
   }catch(err){f.querySelector('.error').textContent=err.message}finally{b.disabled=false}

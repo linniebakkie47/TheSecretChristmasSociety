@@ -1,3 +1,4 @@
+import {printStar} from './northstar.js'
 import {ideas} from './mission-ideas.js'
 import {api,post,esc,notify} from './common.js'
 
@@ -7,6 +8,7 @@ function localTime(at){
 }
 export async function dashboard(view,s,invite=null,tab='people'){
  const {players,missions,questions,letters,chat}=await api('admin')
+ const local=['localhost','127.0.0.1'].includes(location.hostname)
  const teams=s.teams.filter(t=>t.confirmed.length===3)
  const conversations=[...s.teams]
  for(const m of chat)if(!conversations.some(t=>t.id===m.teamId))conversations.push({id:m.teamId,name:'Archief · team '+m.teamId})
@@ -43,10 +45,10 @@ export async function dashboard(view,s,invite=null,tab='people'){
  <details ${open('people')}><summary>Spelers en codes</summary>
  ${invite?`<div class="invite"><h3>Code voor ${esc(invite.name)}</h3><code>${esc(invite.code)}</code>
  <p>Bewaar deze code nu. Hij wordt maar één keer getoond.</p>
- <textarea readonly aria-label="Uitnodiging">Beste ${esc(invite.name)}, je wordt verdacht van een kerstblunder. Meld je bij The Secret Christmas Society met je persoonlijke code ${esc(invite.code)}. Houd deze geheim. We testen nu alleen op Linda’s Mac.</textarea>
+ <textarea readonly aria-label="Uitnodiging">Beste ${esc(invite.name)}, je wordt verdacht van een kerstblunder. Meld je bij The Secret Christmas Society met je persoonlijke code ${esc(invite.code)}. Houd deze geheim. ${local?'Deze testcode werkt alleen op deze computer.':'Open https://bakkie.space/ op je telefoon.'}</textarea>
  <button id="copy">Kopieer uitnodiging</button>${navigator.share?'<button id="share" class="secondary">Delen via…</button>':''}</div>`:''}
  ${players.length<15?`<form id="add"><label>Naam nieuwe speler<input name="person" required maxlength="80" autocomplete="off"></label><button>Voeg toe en maak code</button></form>`:''}
- <p class="muted">Alleen lokaal. Een uitnodiging delen opent geen toegang vanaf een andere telefoon.</p>
+ <p class="muted">${local?'Lokale testcodes werken alleen op deze computer.':'Deel iedere uitnodiging privé met de juiste speler.'}</p>
  ${players.map(p=>`<hr><div class="row"><strong>${esc(p.name)}<br><small>${esc(p.alias||'Nog geen profiel')}</small></strong>${p.id===s.me.id?'<span>Jij · beheer</span>':`<button class="secondary" data-reset="${p.id}">Nieuwe code</button>`}</div>`).join('')}
  </details>
  <details><summary>Teamvoortgang</summary>
@@ -71,9 +73,9 @@ export async function dashboard(view,s,invite=null,tab='people'){
  }).join('')||'<p>Nog geen gesprekken.</p>'}</details>
  <details ${open('program')}><summary>Missieprogramma</summary>
  <p>Een tijd in het verleden opent de missie meteen voor alle complete teams.</p>
- ${missions.map(m=>`<hr><b>${esc(m.title)}</b><p>${date(m.at)} · ${m.at<=Date.now()?'Vrijgegeven':'Gepland'}</p><button class="secondary" data-edit="${m.id}">Bewerken</button>`).join('')}
+ ${missions.map(m=>`<hr><b>${esc(m.title)}</b><p>${date(m.at)} · ${m.at<=Date.now()?'Vrijgegeven':'Gepland'}</p><button class="secondary" data-edit="${m.id}">Bewerken</button>${m.finale?`<button data-print="${m.id}">Noordster afdrukken</button><p>${m.repaired?'De Noordster straalt.':'Nog te herstellen'}</p>`:''}`).join('')}
  <h3>Zes ideeën voor Operatie Noordpool</h3>
- <p>Open een voorbeeld om het aan te passen. Pas na opslaan staat de missie op het programma. Pas de vijf taken en het eetthema aan in de eerste missie. Verdeel bij de kompasmissie de coördinaten. Verstop op locatie drie genummerde sterren met elk één woord.</p>
+ <p>Open een voorbeeld om het aan te passen. Pas na opslaan staat de missie op het programma. Pas de vijf taken en het eetthema aan in de eerste missie. Verdeel bij de kompasmissie de coördinaten. Sla de finale op en druk daarna de Noordster af. Verstop de drie stukken en bedenk voor elk zoekteam een vindhint. De teams 4 en 5 zorgen voor de montage en de muziek.</p>
  ${ideas.map((m,i)=>`<button class="secondary" data-idea="${i}">${date(m.at)} · ${esc(m.title)}</button>`).join('')}
  ${editor('mission')}</details>`
  function run(el,fn){return async e=>{
@@ -81,6 +83,7 @@ export async function dashboard(view,s,invite=null,tab='people'){
   try{await fn()}catch(err){notify(err.message)}finally{el.disabled=false}
  }}
  const q=sel=>view.querySelector(sel)
+ view.querySelectorAll('[data-print]').forEach(b=>b.onclick=()=>printStar(missions.find(m=>m.id===Number(b.dataset.print)).seal))
  const add=q('#add')
  if(add)add.onsubmit=run(add.querySelector('button'),async()=>{
   const name=add.elements.person.value.trim()
@@ -112,7 +115,7 @@ export async function dashboard(view,s,invite=null,tab='people'){
  function bindEditor(kind,items,selector,tabName){
   const f=q('#'+kind), fields=f.elements, preview=f.querySelector('article')
   const letter=kind==='letter', heading=f.querySelector('h3'), initial=heading.textContent
-  let editing,dirty=false,compass=false
+  let editing,dirty=false,compass=false,finale=false
   const prizes=[...f.querySelectorAll('[name=prize]')]
   if(!letter)f.querySelector('[data-split]').onclick=()=>{
    const values=fields.coords.value.trim().split(/[,; ]+/)
@@ -134,6 +137,7 @@ export async function dashboard(view,s,invite=null,tab='people'){
    if(dirty&&!confirm('Huidige wijzigingen in dit formulier weggooien?'))return
    editing=item.id
    if(!letter){
+    finale=!!item.finale
     compass=!!item.compass
     fields.coords.value=''
     prizes.forEach((p,i)=>p.value=item.rewards?.[i]||'')
@@ -150,7 +154,7 @@ export async function dashboard(view,s,invite=null,tab='people'){
   }
   view.querySelectorAll('['+selector+']').forEach(b=>b.onclick=()=>load(items.find(x=>x.id===Number(b.getAttribute(selector)))))
   if(!letter)view.querySelectorAll('[data-idea]').forEach(b=>b.onclick=()=>load(ideas[Number(b.dataset.idea)]))
-  f.onreset=()=>{compass=false;editing=undefined;heading.textContent=initial;preview.hidden=true;dirty=false}
+  f.onreset=()=>{finale=false;compass=false;editing=undefined;heading.textContent=initial;preview.hidden=true;dirty=false}
   f.onsubmit=run(f.querySelector('[type=submit]'),async()=>{
    const data={id:editing,title:fields.heading.value.trim(),body:fields.body.value.trim(),at:new Date(fields.moment.value).getTime()}
    if(letter){
@@ -159,6 +163,7 @@ export async function dashboard(view,s,invite=null,tab='people'){
     data.target=id?Number(id):null
    }
    if(!letter){
+    data.finale=finale
     data.rewards=prizes.map(p=>p.value.trim())
     if(fields.coords.value)return notify('Verdeel eerst de coördinaten en wis daarna het invoerveld.')
     if(compass&&data.rewards.some(v=>!v))return notify('Vul voor elk team een kaartstuk in.')

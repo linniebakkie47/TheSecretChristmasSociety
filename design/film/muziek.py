@@ -47,7 +47,9 @@ if len(sys.argv)>1:
   y=voice[round(bounds[i]*R):round(bounds[i+1]*R)]
   j=round(start*R)
   v[j:j+len(y)]=y
+ # De slotvraag is nu een titelkaart met alleen muziek.
+ v[round(51.15*R):round(54.12*R)]=0
  v*=.88/np.max(abs(v))
  t=np.arange(len(v))/R
- vol=np.interp(t,[0,1.3,1.65,7.6,8.6,9.6,10.6,19,19.7,21,28.3,29,30.6,36.6,37.4,38.7,49.5,50,51.1,58.4,59.15,60],[0,.36,.19,.19,.4,.4,.19,.19,.36,.19,.19,.33,.19,.19,.35,.19,.19,.33,.19,.19,.35,0])
+ vol=np.interp(t,[0,1.3,1.65,7.6,8.6,9.6,10.6,19,19.7,21,28.3,29,30.6,36.6,37.4,38.7,49.5,50,54.1,58.4,59.15,60],[0,.36,.19,.19,.4,.4,.19,.19,.36,.19,.19,.33,.19,.19,.35,.19,.19,.33,.19,.19,.35,0])
  encode('/tmp/scs-film/mix.m4a',np.tanh(a*vol[:,None]+v[:,None]))

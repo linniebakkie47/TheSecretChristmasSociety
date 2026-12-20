@@ -81,3 +81,20 @@ main:has(.world){width:100%;padding:0}
 #conversation p,.story.opened{white-space:pre-wrap;overflow-wrap:anywhere}
 #conversation p{margin:.35em 0}
 .world .top h1,.route,.mailitem span{overflow-wrap:anywhere}
+.starcard{text-align:center;background:radial-gradient(ellipse at top,#60432277,transparent 70%);padding:16px 6px}
+.starcard details{text-align:left}
+.starcard li{margin-bottom:10px}
+.starcard img{width:128px;filter:grayscale(.85) brightness(.7)}
+.starcard img.lit{filter:drop-shadow(0 0 15px #f7bc47)}
+@media(prefers-reduced-motion:no-preference){.starcard img.lit{animation:ignite 1.4s ease-out}}
+@keyframes ignite{from{transform:scale(.55) rotate(-45deg);opacity:.2}65%{filter:brightness(1.7) drop-shadow(0 0 25px gold)}}
+.seals{display:flex;gap:8px;text-align:center}
+.seals input{font-size:1.35rem;text-align:center}
+#starPrint{display:none}
+@media print{
+ body:has(#starPrint)>*:not(#starPrint){display:none!important}
+ body:has(#starPrint){background:white;color:black}
+ #starPrint{display:block;color:black;text-align:center}
+ #starPrint h1,#starPrint p{color:black}
+ #starPrint svg{width:100%;max-height:65vh}
+}

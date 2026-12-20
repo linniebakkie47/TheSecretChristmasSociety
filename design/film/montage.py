@@ -31,7 +31,7 @@ lines=[
  [('Vijftien teamleden.','Vijf teams.'),('Kies een teamnaam en zoek','twee teamleden'),('waarmee je de opdrachten','uit gaat voeren.',)],
  [('Elke dag wacht er iets nieuws.',),('Open het missieboek','in de bibliotheek.'),('En houd je post in de gaten.',)],
  [('Op tweede kerstdag gaan jullie','vanaf 11.00 uur op pad.'),('Waarheen? Dat blijft geheim.',),('Wat neem je mee?',),('Volg de aanwijzingen,','laat niemand achter'),('en volg de opdrachten.',)],
- [('Vinden jullie de drie sterren','voordat het feest begint?'),('Pak je persoonlijke code.',),('Operatie Noordpool begint…','nu!',)]]
+ [('Herstellen jullie de Noordster','voordat het feest begint?'),('Pak je persoonlijke code.',),('Operatie Noordpool begint…','nu!',)]]
 times=[[1.4,3.8,5.1,7.95],[.6,3.5,6.6,9.3],[1,3.8,6.25,8.65],[.75,2.85,5,7.3],[.2,3.65,5.6,6.83,9.27,10.95],[.97,4.27,5.87,9.32]]
 durations=[10,10,10,8.5,11.5,10]
 subs=[[txt(a,35,1025) for a in b] for b in lines]

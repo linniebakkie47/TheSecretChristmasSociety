@@ -24,7 +24,7 @@ Na het inloggen opent de geheime bibliotheek direct. Ook zonder profiel kunnen s
 
 ## Panorama-avontuur
 
-De speler begint in de ontvangsthal. De verzegelde brief vertelt hoe de verdwenen Noordster terugkeert. De salon bevat de online portretten en het gastenboek. In de bibliotheek staat het missieboek voor bevestigde trio's. De kaartenkamer geeft een aanwijzing via de telescoop. Zoek drie sterren in de hal, bibliotheek en kaartenkamer om de schatkist te openen. Deze individuele proef loopt naast het geplande teamspel. De kaarten zijn fictief. Alleen de beheerder kan via de werkkamer het commandocentrum openen.
+De speler begint in de ontvangsthal. De verzegelde brief vertelt hoe de verdwenen Noordster terugkeert. De salon bevat de online portretten en het gastenboek. In de bibliotheek staat het missieboek voor bevestigde trio's. De kaartenkamer geeft een aanwijzing via de telescoop. Zoek drie lichtsporen in de hal, bibliotheek en kaartenkamer om de schatkist te openen. Deze individuele proef loopt naast het geplande teamspel. De kaarten zijn fictief. Alleen de beheerder kan via de werkkamer het commandocentrum openen.
 
 ## Introfilm en berichten
 
@@ -34,10 +34,14 @@ De nieuwe introductie duurt 60 seconden en vervangt het eerdere idee van 30 seco
 
 De vijf trio’s krijgen bij voltooiing van hun team een vast nummer. Beheer kan vóór de teamvorming al per nummer één taak klaarzetten en die later aan de groepsnaam koppelen door de tekst te wijzigen. Het eerste alibi ontsluit de taak. Vul het gekozen eetthema bij de taken in. Elk trio kiest zelf zijn gerecht. Spreek het menu en dieetwensen af vóór het inkopen.
 
-De vijf rollen verzorgen samen de ontvangst, drankjes, hoofdgerecht, bijgerecht met tafel en dessert met muziek. De nummers gaan via de familiegroep naar de playlistbeheerder. Ook de kaartstukken worden daar uitgewisseld. Houd een bevestigingsbrief met de juiste route klaar voor na het raden, ook als een team niet reageert.
+Alle vijf teams maken een klein hoofdgerecht voor vijftien proefporties. Extra taken zijn ontvangst, drankjes, menukaart, decoratie met lichtjes en tafel, en muziek. De teams delen hun rollen en kaartstukken via de familiegroep. Houd de bevestigde route achter de hand als een team niet reageert.
 
-Verstop drie genummerde sterren op toegankelijke plekken. Schrijf op de achterkanten telkens één woord van een geheime zin. Laat teams de zin persoonlijk doorgeven. Laat de sterren liggen tot alle vijf teams klaar zijn. Het digitale zoeken is een oefening. De spelleider controleert de oplossing op locatie. Het afvinken in de app gaat op vertrouwen.
+## Eén Noordster voor de hele familie
+
+Selecteer in beheer de zesde missie, sla haar op en druk de ster af. Knip de vorm uit en knip langs de drie stippellijnen tot aan het middelpunt. Bewaar het antwoordstrookje apart. Verstop de drie stukken op bereikbare plaatsen en geef de eerste drie teams elk een eigen aanwijzing. Bijvoorbeeld bij een kapstok (‘Hier blijven de jassen achter’), een luidspreker (‘Ik zing zonder mond’) en een kersttak (‘Mijn naalden naaien niet’). Stem de hints af op de ruimte.
+
+Team vier maakt een ereplek en plakt de stukken aan de achterkant vast. Team vijf leest de zegels vanaf de langste punt met de klok mee, telt met de groep af en activeert de ster op één telefoon. Een ander compleet team kan invallen. De server bewaart de gezamenlijke reparatie. Elk team maakt daarna zijn eigen foto. Geef de ster een plek op tafel en laat de playlist en de proost het feest openen.
 
 ## Kerstgalerij
 
-Eén teamlid kiest per vrijgegeven missie een foto. Het team controleert de voorvertoning en deelt de foto met alle ingelogde spelers. Een titel is optioneel. Pas na opslag van de foto telt de missie mee en verschijnt de geheime teamopdracht. Wie de foto vergroot ziet de naam van het team en de missie. Kaartstukken en geheime woorden blijven buiten beeld. De oefenkamer houdt afbeeldingen alleen tijdelijk in het geheugen.
+Eén teamlid kiest per vrijgegeven missie een foto. Het team controleert de voorvertoning en deelt de foto met alle ingelogde spelers. Een titel is optioneel. Pas na opslag van de foto telt de missie mee en verschijnt de geheime teamopdracht. Wie de foto vergroot ziet de naam van het team en de missie. Kaartstukken en geheime woorden blijven buiten beeld.
