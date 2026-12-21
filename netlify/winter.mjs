@@ -45,7 +45,7 @@ export function activate(g,now){
   if(!extra.package)event(g,id===2?'Jullie feestopdracht ligt klaar':'Het missieboek is geopend',id===2?'Open het receptenboek en controleer de boodschappenlijst.':title,'book',{source:'mission-'+id,at})
  }
  plan(1,'Het verdwenen receptenboek','Vind samen de vijf voorwerpen in het receptenboek. Maak daarna een kerstige foto van jullie speurwerk zonder gezichten of oplossingen. Jullie geheime feesttaak staat in het receptenboek, uiterlijk vandaag om 12.00 uur.',now,{rewards:[],recipe:true})
- plan(2,'De menukaart met geheugenverlies','Elk team maakt één klein hoofdgerecht voor 15 personen, slechts twee of drie happen per persoon. Geef het een schuilnaam. Stuur de naam zonder klinkers via de Raadzaal naar een ander team en laat hen raden. Vul gerecht en ingrediënten in bij Menu & muziek. Fotografeer één mysterieus ingrediënt.',date(21,12))
+ plan(2,'De menukaart met geheugenverlies','Kijk eerst in jullie geheime opdracht. The Secret Welcome verzorgt borrelhapjes, The Underground Bar de kerstcocktail en The Grand Finale het dessert. Alleen The Secret Feast en The Golden Table maken elk één klein hoofdgerecht van twee à drie happen per persoon. Reken allemaal op 15 personen. Geef jullie bijdrage een schuilnaam. Stuur de naam zonder klinkers via de Raadzaal naar een ander team en laat hen raden. Vul schuilnaam, ingrediënten en allergenen in bij Menu & muziek. Fotografeer één mysterieus ingrediënt voor de kerstgalerij.',date(21,12))
  plan(3,'Radio Rendier','Kies drie nummers met artiest. Eén om binnen te komen, één om vals mee te zingen en één waarop de boom zelf danst. Lever ze in via Menu & muziek. Maak een kerstige albumhoes zonder herkenbare gezichten.',date(23,16))
  plan(4,'Het verzegelde kerstpakket','Controleer de checklist. Pak de attributen en de zelfgeschreven gebruiksaanwijzing in. Pak één grappig teamcadeau apart in. Zet op elk pakje alleen jullie eigen teamnaam. Deel een raadselachtige detailfoto. Laat een ander team via de Raadzaal raden wat het is.',date(24,11))
  m(2).contribution='dish'
@@ -63,7 +63,7 @@ export function activate(g,now){
  plan(7,'De geheime kersthandel','Geef een ander team een dubbel attribuut. Vraag in de Raadzaal om een voorwerp terug en maak een feestelijke foto van jullie ruil, zonder gesprekken of namen te tonen.',date(22,10),{trade:true})
  plan(8,'Onder de kerstboom','Leg alle gelabelde pakjes onder de boom en maak een foto van jullie eigen stapel. Bewaar eten en dranken apart.',date(26,11),{package:'deposit'})
  plan(9,'De grote verwisseling','Volg de ontvangen instructies. Maak een bewijsfoto van het resultaat en open pas daarna het aparte cadeautje.',date(26,11),{package:'execute'})
- plan(10,'De laatste reisbrief','Controleer jullie gerecht, allergenenkaart, gebruiksaanwijzing, attributen en cadeau. Neem alles mee en houd gekoelde producten koel. Deel een foto van jullie ingepakte bagage. Morgen om 11.00 uur vertrekken jullie. Morgen om 08.00 uur krijgt elk team één van vijf gescheurde kerstkaarten. Spreek alvast af wie meekijkt in de Raadzaal.',date(25,17))
+ plan(10,'De laatste reisbrief','Controleer jullie menubijdrage, allergenenkaart, gebruiksaanwijzing, attributen en cadeau. Neem alles mee en houd gekoelde producten koel. Deel een foto van jullie ingepakte bagage. Morgen om 11.00 uur vertrekken jullie. Morgen om 08.00 uur krijgt elk team één van vijf gescheurde kerstkaarten. Spreek alvast af wie meekijkt in de Raadzaal.',date(25,17))
  return {ok:true}
 }
 export function adminView(g){

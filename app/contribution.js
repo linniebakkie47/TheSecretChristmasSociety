@@ -3,7 +3,7 @@ import {api,post,esc} from './common.js'
 function collections(data){
  if(data.dishes)return `<section class="card"><h3>De menukaart · ${data.dishes.length}/5</h3>
  ${data.dishes.map(d=>`<hr><h4>${esc(d.alias)}</h4><p>Ingrediënten · ${esc(d.ingredients)}</p><p>Allergenen · ${esc(d.allergens)}</p>`).join('')}
- <p>Neem deze informatie over op de gerechtkaartjes. Controleer op locatie of alle ingrediënten nog kloppen.</p></section>`
+ <p>Neem deze informatie over op de menubordjes. Controleer op locatie of alle ingrediënten nog kloppen.</p></section>`
  if(data.songs)return `<section class="card"><h3>Radio Rendier · ${data.songs.length}/15</h3>
  <ol>${data.songs.map(s=>`<li>${esc(s.title)} — ${esc(s.artist)}</li>`).join('')}</ol>
  <p>Maak van de inzendingen één gezamenlijke afspeellijst.</p></section>`
@@ -22,11 +22,11 @@ export function contributions(show,state,action,open){
  <div id="contributions">${collections(data)}
  <form class="card" data-kind="dish">
  <h3>Het geheime menu ${own.dish?'✓':''}</h3>
- <p>Alle vijf teams maken een klein hoofdgerecht. Neem 15 proefporties mee van twee tot drie happen. Alleen het menuteam ontvangt jullie gerechtgegevens.</p>
- ${input('Schuilnaam van het gerecht','alias',80,own.dish?.alias)}
+ <p>${state.feast?.role?'Jullie bijdrage voor 15 personen is '+esc(state.feast.role.menu)+'. '+(state.feast.role.menu==='klein hoofdgerecht'?'Houd het bij twee à drie happen per persoon. Een tweede team kookt ook.':'Jullie hoeven geen hoofdgerecht te maken.'):'Wacht met boodschappen tot jullie geheime taak bekend is.'} Alleen het menuteam ontvangt deze gegevens.</p>
+ ${input('Schuilnaam van jullie bijdrage','alias',80,own.dish?.alias)}
  ${input('Alle ingrediënten','ingredients',800,own.dish?.ingredients,true)}
  ${input('Allergenen en mogelijke sporen','allergens',350,own.dish?.allergens,true)}
- <small>Vermeld alleen informatie over het gerecht. Neem ook een ingrediëntenkaartje mee.</small>
+ <small>Vermeld alleen informatie over jullie bijdrage. Neem ook een ingrediëntenkaartje mee.</small>
  ${save('Deel met het menuteam')}</form>
  <form class="card" data-kind="songs"><h3>Radio Rendier ${own.songs?'✓':''}</h3>
  <p>Iedereen kiest één nummer. Alleen het muziekteam ontvangt de drie nummers.</p>

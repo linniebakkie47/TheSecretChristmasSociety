@@ -24,7 +24,7 @@ export function feastCard(state){
  const f=state.feast
  if(!f)return ''
  return `<section class="card feastCard"><div class="kicker">Missie 3 · Receptenboek · ${f.earned.length}/5</div>
- <h3>Het verdwenen receptenboek</h3><p>Elk team maakt een klein hoofdgerecht voor 15 personen. Reken op twee à drie happen per persoon. Verdien jullie extra taak en ontdek wat je moet inpakken.</p>${seals(f)}
+ <h3>Het verdwenen receptenboek</h3><p>Alleen The Secret Feast en The Golden Table maken een klein hoofdgerecht. ${f.role?'Jullie bijdrage voor 15 personen is <b>'+esc(f.role.menu)+'</b>.':'Ontdek eerst jullie geheime taak voordat je boodschappen doet.'}</p>${seals(f)}
  ${f.role?'<button data-act="feast-role">Lees jullie geheime opdracht</button>':'<p>Verzamel vijf voorwerpen om jullie feesttaak te ontdekken. De Raad geeft de taak op 21 december om 12.00 uur ook vrij als er nog iets ontbreekt.</p>'}
  <button class="secondary" data-act="feast">${f.earned.length===5?'✓ Bekijk de vijf voorwerpen':'Speur samen verder'}</button>
  ${f.role?'<button class="secondary" data-act="feast-package">Onder de boom · '+f.delivered+'/5</button>':''}</section>`
