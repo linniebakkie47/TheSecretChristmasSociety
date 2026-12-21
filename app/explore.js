@@ -280,7 +280,7 @@ export function explore(root,state,manage,exit){
    case 'welcome':show('Een brief voor jou',picture('open-brief')+`<div class="story">Beste ${esc(state.me.alias||state.me.name)},<br><br>De Noordster is in drie stukken gebroken. De oude legende zegt dat ze pas weer straalt als vijf teams iets voor elkaar doen. Pas als we de Noordster samen herstellen, kan het feest beginnen. Kijk door de verrekijker in de Kaartenkamer om te zien wat er vannacht gebeurde.<br><br>Zoek twee teamleden in de kamers. Het open boek in de bibliotheek vertelt jullie wat er op het programma staat.<br><br>Volg de lichtsporen bij de boom, de boeken en de wandkaart. De schatkist wacht.</div>`+action('salon','Naar de salon'));break
    case 'book':{
     const archive=openingMission(state,team)+traceCard()
-    const scheduled=state.missions.filter(m=>!m.package).sort((a,b)=>Number(!!b.routeCard||!!b.finale)-Number(!!a.routeCard||!!a.finale)||b.at-a.at)
+    const scheduled=state.missions.filter(m=>!m.package&&!m.recipe).sort((a,b)=>Number(!!b.routeCard||!!b.finale)-Number(!!a.routeCard||!!a.finale)||b.at-a.at)
     show('Het missieboek',state.feast?
      '<p>📷 Sluit elke missie af met één kerstfoto per team. Zo groeit de kerstgalerij bij elke opdracht!</p>'+action('gallery','Bekijk de kerstgalerij')+feastCard(state)+action('contributions','Menu & muziek')+action('council','De Raadzaal')+missions(scheduled,team)+'<details><summary>Teamvorming en lichtsporen · '+found.size+'/3</summary>'+archive+'</details>':
      archive+(team?.confirmed.length===3?missions(scheduled,team):''))

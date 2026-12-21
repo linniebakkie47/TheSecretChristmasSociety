@@ -21,12 +21,20 @@ export function feastSpot(room,state){
 function seals(f){
  return '<div class="feastSeals">'+Object.keys(items).map(k=>`<span class="${f.earned.includes(k)?'won':''}" aria-label="${items[k]} ${f.earned.includes(k)?'verdiend':'ontbreekt'}">${symbols[k]}</span>`).join('')+'</div>'
 }
+function homePhoto(s){
+ const m=s.missions?.find(x=>x.recipe)
+ if(!m||m.waiting||!s.feast.role)return ''
+ return m.done.includes(s.me.teamId)?'<p>✓ Missie 3 afgerond</p><button data-act="gallery">Bekijk jullie thuisfoto</button>':
+  '<p>Pak thuis alles in en leg de pakjes onder jullie eigen kerstboom.</p><button data-act="frame-'+m.id+'">📷 Thuisfoto delen en missie 3 afronden</button>'
+}
 export function feastCard(state){
  const f=state.feast
  if(!f)return ''
  return `<section class="card feastCard"><div class="kicker">Missie 3 · Receptenboek · ${f.earned.length}/5</div>
  <h3>Het verdwenen receptenboek</h3><p>${f.role?'Jullie opdracht is ontzegeld.':'Veeg rond in de kamers en tik op de voorwerpen. Los samen de raadsels op om jullie geheime opdracht te openen.'}</p>${seals(f)}
  ${f.role?'<button data-act="feast-role">Lees jullie geheime opdracht</button>':'<p>Elke vondst telt voor jullie hele team.</p>'}
+ ${homePhoto(state)}
+ ${f.packingReminder?'<p>'+esc(f.packingReminder)+'</p>':''}
  <button class="secondary" data-act="feast">${f.earned.length===5?'✓ Bekijk de vijf voorwerpen':'Speur samen verder'}</button>
  ${f.role?'<button class="secondary" data-act="feast-package">Thuis inpakken & inleveren op locatie</button>':''}</section>`
 }
@@ -36,12 +44,10 @@ function packagePage(s,action){
   const m=s.missions.find(x=>x.package===kind)
   return m?action('frame-'+m.id,title):'<p>De Raad opent de foto-opdracht op locatie.</p>'
  }
- const home=s.missions.find(m=>m.id===4)
  const delivered=s.missions.some(m=>m.package==='deposit')
- const complete=home?.done.includes(s.me.teamId)
- return `<h3>Thuis · Het verzegelde kerstpakket</h3>
+ return `<h3>Missie 3 · Het verdwenen receptenboek</h3>
  <p>Leg de ingepakte spullen en het aparte cadeau onder jullie eigen boom. Eén teamfoto van de pakjes in de galerij rondt de missie af.</p>
- ${complete?'<p>✓ Thuismissie afgerond</p>'+action('gallery','Bekijk de kerstgalerij'):home?action('frame-4','Fotografeer de pakjes thuis'):'<p>De inpakmissie opent op 24 december om 11.00 uur. Je kunt de foto alvast maken en dan uploaden.</p>'}
+ ${homePhoto(s)||action('feast','Vind eerst de vijf voorwerpen')}
  <h3>Tweede Kerstdag · Alles mee</h3>
  <p>Neem alle fysieke onderdelen uit jullie missies mee, inclusief de pakjes, ingrediënten, recept, allergenenkaart, instructies en teamattributen. De digitale vondsten blijven in de app.</p>
  ${f.role?action('feast-role','Open jullie paklijst'):''}
@@ -74,6 +80,7 @@ export function feast(show,state,action,open,current,id){
    <p>Suggestie voor het grappige cadeau · houd het klein, bijvoorbeeld € 15 per team.</p>
    <h3>Onze checklist en paklijst</h3>
    ${f.role.checks.map((text,i)=>`<label class="feastCheck"><input type="checkbox" data-check="${i}" ${f.checked.includes(i)?'checked':''}>${esc(text)}</label>`).join('')}
+   ${homePhoto(state)}
    ${action('contributions','Menu & muziek')+action('chat','Overleg met je team')+action('feast-package','Thuisfoto en cadeauwissel')+back}`)
   for(const box of document.querySelectorAll('.feastCheck input'))box.onchange=async()=>{
    box.disabled=true

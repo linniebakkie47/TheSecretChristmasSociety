@@ -44,10 +44,10 @@ export function activate(g,now){
   Object.assign(task,{title,body,at,...extra})
   if(!extra.package)event(g,id===2?'De menukaart is geopend':'Het missieboek is geopend',id===2?'Open het receptenboek en controleer de boodschappenlijst.':title,'book',{source:'mission-'+id,at})
  }
- plan(1,'Het verdwenen receptenboek','Zoek samen vijf voorwerpen in de kamers. Tik op elk voorwerp en los het raadsel op. Het receptenboek wijst de weg en bewaart jullie vondsten. Bij de vijfde vondst verschijnt jullie geheime opdracht. Deel daarna een kerstige speurfoto zonder gezichten of oplossingen in de galerij.',now,{rewards:[],recipe:true})
+ plan(1,'Het verdwenen receptenboek','Zoek samen vijf voorwerpen in de kamers. Tik op elk voorwerp en los het raadsel op. Het receptenboek wijst de weg en bewaart jullie vondsten. Bij de vijfde vondst verschijnt jullie geheime opdracht. Pak thuis de spullen, het recept, de instructies en de houdbare ingrediënten in. Bewaar verse ingrediënten gekoeld. Pak één grappig cadeau apart in. Zet op elk pakje alleen jullie teamnaam. Deel één foto van de pakjes onder jullie eigen kerstboom. Dan is missie 3 voltooid!',now,{rewards:[],recipe:true})
  plan(2,'De menukaart met geheugenverlies','Gebruik alleen jullie eigen geheime opdracht uit het receptenboek. Nog verzegeld? Zoek de vijf voorwerpen in de kamers. Geef jullie bijdrage een schuilnaam. Stuur de naam zonder klinkers via de Raadzaal naar een ander team en laat hen raden. Vul schuilnaam, ingrediënten en allergenen in bij Menu & muziek. Fotografeer één mysterieus ingrediënt voor de kerstgalerij.',date(21,12))
  plan(3,'Radio Rendier','Kies drie nummers met artiest. Eén om binnen te komen, één om vals mee te zingen en één waarop de boom zelf danst. Lever ze in via Menu & muziek. Maak een kerstige albumhoes zonder herkenbare gezichten.',date(23,16))
- plan(4,'Het verzegelde kerstpakket','Controleer de checklist. Pak het recept, de gebruiksaanwijzing, de spullen en de houdbare ingrediënten in. Houd verse ingrediënten apart gekoeld. Het andere team kookt op locatie. Servies is aanwezig. Pak één grappig teamcadeau apart in. Zet op elk pakje alleen jullie eigen teamnaam. Leg de ingepakte spullen en het aparte cadeautje thuis onder jullie eigen kerstboom. Deel één foto in de kerstgalerij. Daarmee is deze missie klaar! Neem op Tweede Kerstdag alles mee, ook de gekoelde ingrediënten.',date(24,11))
+ plan(4,'Paklijst · herinnering voor missie 3','Controleer de labels, het recept, de instructies en het aparte cadeau. Vergeet de gekoelde ingrediënten niet bij vertrek. De thuisfoto hoort bij Het verdwenen receptenboek en hoeft maar één keer.',date(24,11))
  m(2).contribution='dish'
  m(3).contribution='songs'
  plan(5,'De vijf verscheurde kerstkaarten','Kruimel heeft het adres versnipperd! Los jullie kaart op en stuur de letter en uitkomst via de Raadzaal naar alle vier andere teams. Leg A tot en met E op volgorde en controleer samen de bestemming. Fotografeer jullie reisuitrusting met iets kerstigs, zonder adres in beeld. Om 10.00 uur volgt de reisbevestiging. Vertrek om 11.00 uur.',date(26,8),{compass:false,routeCard:true,rewards:[
@@ -143,6 +143,9 @@ export function winterState(g,team,online,s){
  s.feast={...p,role:released(g,id)?roles[w.roles[id]]:null,delivered:count(g,'deposit'),executedCount:count(g,'execute'),
   deposited:mission(g,'deposit').done.includes(id),executed:mission(g,'execute').done.includes(id),ready:ready(g),
   exchange:swapped(g)?g.teams.find(t=>t.id===w.assignments[id]).name:null}
+ const reminder=s.missions.find(isReminder)
+ if(reminder)s.feast.packingReminder=reminder.body
+ s.missions=s.missions.filter(m=>!isReminder(m))
  s.missions=s.missions.filter(m=>!m.package||w.exchangeOpen&&(m.package==='deposit'||swapped(g)))
  for(const m of s.missions){
   if(m.routeCard)m.clue=g.missions.find(x=>x.id===m.id).rewards[team.slot-1]
@@ -153,8 +156,10 @@ export function winterState(g,team,online,s){
  }
  return s
 }
+const isReminder=m=>m.id===4&&m.title==='Paklijst · herinnering voor missie 3'&&!m.done.length
 export function beforePhoto(g,t,m){
  if(!g.winter)return
+ check(!isReminder(m),'Gebruik de thuisfoto van Het verdwenen receptenboek.')
  if(m.package)check(g.winter.exchangeOpen&&(m.package==='deposit'||swapped(g)))
  if(m.contribution)check(g.winter.contributions?.[t.id]?.[m.contribution],'Bewaar eerst jullie bijdrage in Menu & muziek.')
  if(m.recipe)check(g.winter.progress[t.id].earned.length===5,'Vind eerst de vijf voorwerpen.')
