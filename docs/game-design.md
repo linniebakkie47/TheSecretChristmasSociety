@@ -55,3 +55,5 @@ Via Menu → Beheer → Teams maken en indelen kan de beheerder ook offline spel
 Een bestaande teamkamer behoudt de berichten, missievoortgang, foto's en toegewezen beloningen bij een wissel. Nieuwe leden kunnen de eerdere berichten lezen. Een team dat tijdelijk minder dan drie bevestigde spelers heeft, kan weer teammissies afronden zodra het compleet is. Persoonlijke lichtsporen blijven bij de speler.
 
 Het receptenboek opent bij activering. De reisbrief van 25 december verraadt de locatie niet. Op 26 december om 08.00 uur Nederlandse tijd verschijnt per teamslot één rebus in het missieboek. De teams wisselen de vijf oplossingen uit via de Raadzaal. Om 10.00 uur bevestigt de slotbrief de bestemming voor vertrek om 11.00 uur. Elke voltooiing vereist een foto in de gedeelde kerstgalerij.
+
+Het gezamenlijke receptenboek toont alleen de receptnaam, ingrediënten, allergenen en eventueel bereidingstijd en stappen. Alleen het eigen team bewerkt de bijdrage. De teller op de zesde bladzijde telt af tot Tweede Kerstdag. De server stuurt de onthulling pas mee zodra het herstel van de Noordster is opgeslagen.

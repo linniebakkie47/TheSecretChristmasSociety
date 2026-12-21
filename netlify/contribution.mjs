@@ -12,13 +12,18 @@ export function contributionView(g,team){
  const w=g.winter
  if(!w||!active(g,team))return null
  const entries=w.contributions||{}
- const result={own:entries[team.id]||{}}
- const role=w.roles?.[team.id]
- if(w.progress?.[team.id]?.earned?.length===5){
-  const all=g.teams.filter(t=>t.confirmed.length===3).map(t=>entries[t.id]).filter(Boolean)
-  // Recipient lists never carry the sender, revision, or the other category.
-  if(role===2)result.dishes=all.filter(e=>e.dish).map(e=>e.dish).sort((a,b)=>a.alias.localeCompare(b.alias,'nl'))
-  if(role===4)result.songs=all.flatMap(e=>e.songs||[]).sort((a,b)=>a.title.localeCompare(b.title,'nl'))
+ const all=g.teams.filter(t=>t.confirmed.length===3).map(t=>entries[t.id]).filter(Boolean)
+ // Only recipe fields cross team boundaries. Keep ownership and versions private.
+ const dishes=all.filter(e=>e.dish).map(({dish})=>{
+  const {alias,ingredients,allergens,method,duration}=dish
+  return {alias,ingredients,allergens,...(method?{method}:{}),...(duration?{duration}:{})}
+ }).sort((a,b)=>a.alias.localeCompare(b.alias,'nl'))
+ const result={own:entries[team.id]||{},dishes}
+ if(g.missions?.find(m=>m.finale)?.repaired===true){
+  result.banquet='Pak je jas en kom naar buiten! De Hoge Raad heeft een winter-BBQ voor jullie geregeld. Wij zorgen voor de barbecue en het vlees. Samen met jullie geheime recepten is het feestmaal compleet. Laat de Noordster maar stralen!'
+ }
+ if(w.roles?.[team.id]===4&&w.progress?.[team.id]?.earned?.length===5){
+  result.songs=all.flatMap(e=>e.songs||[]).sort((a,b)=>a.title.localeCompare(b.title,'nl'))
  }
  return result
 }
@@ -33,6 +38,10 @@ export function saveContribution(g,team,d){
  let content
  if(kind==='dish'){
   content={alias:field(d.alias,80),ingredients:field(d.ingredients,800),allergens:field(d.allergens,350)}
+  for(const [key,max] of [['method',3000],['duration',60]]){
+   const value=d[key]===undefined?previous.dish?.[key]:d[key]
+   if(value!=null&&value!=='')content[key]=field(value,max)
+  }
  }else{
   requireValid(Array.isArray(d.songs)&&d.songs.length===3)
   content=d.songs.map(s=>({title:field(s?.title,120),artist:field(s?.artist,120)}))

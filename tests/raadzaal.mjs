@@ -46,3 +46,17 @@ for(const m of s.missions){
 }
 delete globalThis.document
 console.log('Fotovenster thuis en op locatie apart gecontroleerd')
+
+const {cookbook}=await renderer('contribution')
+globalThis.document={querySelector:()=>null}
+const data={own:{},dishes:[{alias:'Kerstkip',ingredients:'Kip',allergens:'Onbekend'}]}
+let page=''
+const render=()=>cookbook((title,html)=>{page=html},data,id=>id,true)
+render()
+assert.match(page,/Kerstkip/)
+assert.match(page,/pas als de drie stukken/)
+assert.doesNotMatch(page,/undefined|Verbreek het lakzegel/)
+data.banquet='Onthulling geslaagd'
+render()
+assert.match(page,/Onthulling geslaagd/)
+delete globalThis.document

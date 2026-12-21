@@ -33,6 +33,7 @@ export function feastCard(state){
  return `<section class="card feastCard"><div class="kicker">Missie 3 · Receptenboek · ${f.earned.length}/5</div>
  <h3>Het verdwenen receptenboek</h3><p>${f.role?'Jullie opdracht is ontzegeld.':'Veeg rond in de kamers en tik op de voorwerpen. Los samen de raadsels op om jullie geheime opdracht te openen.'}</p>${seals(f)}
  ${f.role?'<button data-act="feast-role">Lees jullie geheime opdracht</button>':'<p>Elke vondst telt voor jullie hele team.</p>'}
+ <button data-act="cookbook">📖 Samen koken · Het receptenboek</button>
  ${homePhoto(state)}
  ${f.packingReminder?'<p>'+esc(f.packingReminder)+'</p>':''}
  <button class="secondary" data-act="feast">${f.earned.length===5?'✓ Bekijk de vijf voorwerpen':'Speur samen verder'}</button>
@@ -96,6 +97,7 @@ export function feast(show,state,action,open,current,id){
  }
  if(!Object.hasOwn(items,kind)||!missing(kind)){
   panel('Het verdwenen receptenboek',`<p>Kruimel ontkent alles. Toch vinden we overal glazuur tussen de lege bladzijden. Tik op een aanwijzing om naar de juiste kamer te gaan. Veeg daar rond en tik op het glimmende voorwerp. Alleen opgeloste raadsels tellen mee. De losse linten in de vitrinekast zijn om te ruilen.</p>
+   ${action('cookbook','Blader door de recepten van alle teams')}
    ${seals(f)}${f.role?action('feast-role','Open jullie geheime opdracht'):''}
    ${Object.keys(items).map(k=>missing(k)?action(trails[k][0],symbols[k]+' '+items[k]+' · '+trails[k][1]):'<p>✓ '+items[k]+'</p>').join('')}
    ${social?.phraseAnswer?'<article class="story">Geef deze halve spreuk door aan '+name(social.answerForId)+'<br>“'+esc(social.phraseAnswer)+'”</article>'+action('council','Open de Raadzaal'):''}

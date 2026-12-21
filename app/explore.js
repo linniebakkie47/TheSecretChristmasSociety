@@ -1,6 +1,6 @@
 import {council,updateCouncil,portrait,delegates} from './council.js'
 import {feast,feastSpot,feastCard} from './feast.js'
-import {contributions} from './contribution.js'
+import {contributions,cookbook} from './contribution.js'
 import {elf,helpers,workshop,animateWorkshop} from './elves.js'
 import {openingMission,guestbook,renderNotes} from './guestbook.js'
 import {settings,board} from './bell.js'
@@ -191,7 +191,7 @@ export function explore(root,state,manage,exit){
    '<button class="secondary" data-act="traceSound">'+(traceSound?'Spoorgeluid uitzetten':'Spoorgeluid aanzetten')+'</button>'+
    (found.size?action('melody','♫ Luister naar je lichtspoor'):'')+action('book','Terug naar het missieboek'))
  }
- const winterMenu=()=>state.feast?action('council','De Raadzaal')+action('feast','Het receptenboek')+action('contributions','Menu & muziek'):''
+ const winterMenu=()=>state.feast?action('council','De Raadzaal')+action('feast','De vijf voorwerpen')+action('cookbook','Het gezamenlijke receptenboek')+action('contributions','Menu & muziek'):''
  function perform(id,fresh){
   if(fresh?.me){state=fresh;paint()}
   if(id==='council'&&state.social){
@@ -200,6 +200,7 @@ export function explore(root,state,manage,exit){
   }
   if(id==='council'&&state.feast)return enter('raad')
   if(id==='roster'||id.startsWith('meet-')||id==='council'||id==='portrait')return council(show,state,action,perform,id)
+  if(id==='cookbook'||id==='banquet')return cookbook(show,state.contribution,action,id==='banquet')
   if(id==='contributions')return contributions(show,state,action,perform)
   if(id==='feast'||id.startsWith('feast-'))return feast(show,state,action,perform,current,id)
 
@@ -310,7 +311,7 @@ export function explore(root,state,manage,exit){
   if(!m||!team)return
   if(sound)chime(true)
   const names=state.teams.map(t=>'<p><b>'+esc(t.name)+'</b><br>'+esc((t.members||[]).map(id=>state.players.find(p=>p.id===id)?.alias).filter(Boolean).join(' · '))+'</p>').join('')
-  show('Het licht is terug',(state.social?'<div class="starJoin" aria-hidden="true"><i></i><i></i><i></i></div><h3>De maskers mogen af!</h3>'+names:'')+starCard({...m,repaired:true},team)+action('frame-'+m.id,'Maak jullie teamportret')+action('book','Missieboek'))
+  show('Het licht is terug',(state.social?'<div class="starJoin" aria-hidden="true"><i></i><i></i><i></i></div><h3>De maskers mogen af!</h3>'+(state.contribution?.banquet?action('banquet','✦ Open de bladzijde van de Hoge Raad'):'')+names:'')+starCard({...m,repaired:true},team)+action('frame-'+m.id,'Maak jullie teamportret')+action('book','Missieboek'))
  }
  const lit=e=>celebrate(state.missions.find(m=>m.id===e.detail))
  document.addEventListener('star-lit',lit)
