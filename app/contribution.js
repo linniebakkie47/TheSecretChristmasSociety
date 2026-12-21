@@ -22,11 +22,11 @@ export function contributions(show,state,action,open){
  <div id="contributions">${collections(data)}
  <form class="card" data-kind="dish">
  <h3>Het geheime menu ${own.dish?'✓':''}</h3>
- <p>${state.feast?.role?'Jullie bijdrage voor 15 personen is '+esc(state.feast.role.menu)+'. '+(state.feast.role.menu==='klein hoofdgerecht'?'Houd het bij twee à drie happen per persoon. Een tweede team kookt ook.':'Jullie hoeven geen hoofdgerecht te maken.'):'Wacht met boodschappen tot jullie geheime taak bekend is.'} Alleen het menuteam ontvangt deze gegevens.</p>
+ <p>${state.feast?.role?'Jullie bijdrage voor 15 personen is '+esc(state.feast.role.menu)+'. '+(state.feast.role.menu==='klein hoofdgerecht'?'Houd het bescheiden, er komt ook een tweede hoofdgerecht.':'Jullie hoeven geen hoofdgerecht te maken.'):'Wacht met boodschappen tot jullie geheime taak bekend is.'} Alleen het menuteam ontvangt deze gegevens.</p>
  ${input('Schuilnaam van jullie bijdrage','alias',80,own.dish?.alias)}
  ${input('Alle ingrediënten','ingredients',800,own.dish?.ingredients,true)}
  ${input('Allergenen en mogelijke sporen','allergens',350,own.dish?.allergens,true)}
- <small>Vermeld alleen informatie over jullie bijdrage. Neem ook een ingrediëntenkaartje mee.</small>
+ <small>Vermeld alleen informatie over jullie bijdrage. Pak de ingrediënten en het recept in voor het andere team. Zij koken op locatie. Keuken en servies zijn aanwezig.</small>
  ${save('Deel met het menuteam')}</form>
  <form class="card" data-kind="songs"><h3>Radio Rendier ${own.songs?'✓':''}</h3>
  <p>Iedereen kiest één nummer. Alleen het muziekteam ontvangt de drie nummers.</p>

@@ -24,7 +24,7 @@ export function feastCard(state){
  const f=state.feast
  if(!f)return ''
  return `<section class="card feastCard"><div class="kicker">Missie 3 · Receptenboek · ${f.earned.length}/5</div>
- <h3>Het verdwenen receptenboek</h3><p>Alleen The Secret Feast en The Golden Table maken een klein hoofdgerecht. ${f.role?'Jullie bijdrage voor 15 personen is <b>'+esc(f.role.menu)+'</b>.':'Ontdek eerst jullie geheime taak voordat je boodschappen doet.'}</p>${seals(f)}
+ <h3>Het verdwenen receptenboek</h3><p>Alleen The Secret Feast en The Golden Table bedenken een klein hoofdgerecht. Elk team koopt ingrediënten en pakt het recept in. Het ontvangende team kookt op locatie. Servies is aanwezig. ${f.role?'Jullie bijdrage voor 15 personen is <b>'+esc(f.role.menu)+'</b>.':'Ontdek eerst jullie geheime taak voordat je boodschappen doet.'}</p>${seals(f)}
  ${f.role?'<button data-act="feast-role">Lees jullie geheime opdracht</button>':'<p>Verzamel vijf voorwerpen om jullie feesttaak te ontdekken. De Raad geeft de taak op 21 december om 12.00 uur ook vrij als er nog iets ontbreekt.</p>'}
  <button class="secondary" data-act="feast">${f.earned.length===5?'✓ Bekijk de vijf voorwerpen':'Speur samen verder'}</button>
  ${f.role?'<button class="secondary" data-act="feast-package">Onder de boom · '+f.delivered+'/5</button>':''}</section>`
@@ -35,11 +35,11 @@ function packagePage(s,action){
   const m=s.missions.find(x=>x.package===kind)
   return m?action('frame-'+m.id,title):'<p>De Raad opent de foto-opdracht op locatie.</p>'
  }
- return `<p>Leg alle pakketten met alleen jullie eigen teamnaam onder de kerstboom. Houd eten en gekoelde producten apart.</p>
+ return `<p>Leg alle pakketten met alleen jullie eigen teamnaam onder de kerstboom. Zet gekoelde ingrediënten met jullie teamnaam in de koelkast. Stop het recept met een verwijzing naar de koelkast in het pakket.</p>
  <div class="kicker">${f.delivered}/5 teams hebben geleverd</div>
  ${!f.deposited?photo('deposit','Maak een foto onder de boom'):'<p>✓ Jullie pakketten liggen klaar.</p>'}
  ${!f.exchange?'<p>Wacht op de verwisseling en kijk dan hier opnieuw.</p>':
- '<article class="story">Pak alle pakketten van <strong>'+esc(f.exchange)+'</strong>. Open de gebruiksaanwijzing en voer de opdracht uit. Bewaar het aparte cadeautje tot na jullie bewijsfoto.</article>'+
+ '<article class="story">Pak alle pakketten van <strong>'+esc(f.exchange)+'</strong>. Lees het recept, bereid de bijdrage in de keuken en voer de opdracht uit. Bewaar het aparte cadeautje tot na jullie bewijsfoto.</article>'+
  (f.executed?'<p>✓ Bewijsfoto ingelijst! Pak jullie verrassing uit.</p>':photo('execute','Deel jullie bewijsfoto'))}
  <p>${f.executedCount}/5 opdrachten uitgevoerd. ${f.ready?'Tijd om de Noordster te herstellen!':'Alle vijf teams zijn nodig voor de finale.'}</p>
  ${action('book','Naar het missieboek')}`

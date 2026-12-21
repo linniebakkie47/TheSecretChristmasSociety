@@ -73,7 +73,13 @@ play(b,'ribbon','strik')
 now=at('21T12:00')
 assert.equal(new Set(teams.map(t=>state(t).feast.role.title)).size,5)
 assert.deepEqual(adminView(g).roleOptions.map(r=>r.menu),['borrelhapjes','een alcoholvrije kerstcocktail','klein hoofdgerecht','klein hoofdgerecht','een dessert'])
-assert.equal(teams.filter(t=>state(t).feast.role.body.includes('15 proefporties')).length,2)
+assert.equal(teams.filter(t=>state(t).feast.role.body.includes('ander klein hoofdgerecht')).length,2)
+for(const t of teams){
+ const r=state(t).feast.role
+ assert.match(r.body,/recept met hoeveelheden/)
+ assert.doesNotMatch(r.body+r.checks.join(' '),/proefporties|serveerklaar|servies geregeld|glazen/i)
+ assert.equal(r.checks.length,9)
+}
 winterPlay(g,b,{id:4},'feast',{kind:'check',index:0,checked:true})
 assert.deepEqual(state(b).feast.checked,[0])
 assert.deepEqual(state(a).feast.checked,[])
