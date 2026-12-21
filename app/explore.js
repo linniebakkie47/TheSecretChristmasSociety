@@ -1,4 +1,4 @@
-import {council,updateCouncil,portrait} from './council.js'
+import {council,updateCouncil,portrait,delegates} from './council.js'
 import {feast,feastSpot,feastCard} from './feast.js'
 import {contributions} from './contribution.js'
 import {elf,helpers,workshop,animateWorkshop} from './elves.js'
@@ -13,6 +13,7 @@ import {room,teamView,profile,missions,bindPlayer,invite} from './player.js'
 import {esc,notify,post} from './common.js'
 
 const rooms={
+ raad:['Raadzaal',.25,[[.25,.285,'roster','Teampost & cadeaus'],[.63,.48,'salon','Salon'],[.84,.5,'book','Missieboek']]],
  team:['Teamkamer',.5,[[.5,.67,'chat','Teamgesprek'],[.95,.48,'salon','Salon'],[.72,.46,'gallery','Kerstgalerij'],[.5,.5,'fire'],[.5,.35,'book','Missieboek']]],
  hal:['Ontvangsthal',.417,[
   [.50,.40,'salon','Naar de salon'],[.50,.65,'post','Brievenbus'],[.925,.475,'bibliotheek','Bibliotheek'],[.038,.55,'kaart','Kaartenkamer'],[.275,.58,'board','Activiteitenbord'],[.24,.4,'profile','Dossier'],[.60,.51,'gallery','Kerstgalerij'],[.78,.41,'beheer','Werkkamer']]],
@@ -63,7 +64,7 @@ export function explore(root,state,manage,exit){
  <dialog id="inviteDialog" aria-labelledby="guestName"></dialog>`
  const q=sel=>root.querySelector(sel),stage=q('.scene'),sheet=q('#sheet'),inside=q('#inside')
  const turn={value:.5}, pano=panorama(stage,turn)
- const stopWorkshop=animateWorkshop(stage,pano,()=>current)
+ const stopWorkshop=animateWorkshop(stage,pano,()=>current==='raad'?'salon':current)
  const guide=txt=>q('.guide').textContent=txt
  const postKey='post-v1-'+state.me.id
  let seen=localStorage.getItem(postKey),postMark=''
@@ -79,6 +80,8 @@ export function explore(root,state,manage,exit){
    const [u,v]=stars[current]
    html+=`<button class="hot star" data-u="${u}" data-v="${v}" data-act="star" aria-label="Lichtspoor verzamelen"><span class="spark">✧</span></button>`
   }
+  if(current==='raad')html+=delegates(state)
+  if(current==='salon'&&state.feast)html+='<button class="hot" data-u=".58" data-v=".48" data-act="council"><span class="spark">♛</span><b>Raadzaal</b></button>'
   html+=feastSpot(current,state)
   if(current==='team'&&state.feast)html+='<button class="hot" data-u=".425" data-v=".44" data-act="portrait">'+portrait(state.social.teams.find(t=>t.id===team.id))+'<b>Teamportret</b></button>'
   if(!state.masked&&current!=='team'&&current!=='beheer'){
@@ -130,6 +133,7 @@ export function explore(root,state,manage,exit){
   postButton.setAttribute('aria-label',unread?'Post · nieuwe berichten':'Post')
   q('h1').textContent=current==='team'?team.name:rooms[current][0]
   guide(pending?'Je bent uitgenodigd! Tik op Uitnodiging.':({
+   raad:'Veeg langs de vijf teams · Tik op een mantel om te praten',
    team:'Tik op de tafel om je team te schrijven.',
    hal:unread?'Nieuwe post! Tik op de brievenbus.':'Veeg om rond te kijken · Tik op een lichtje',
    bibliotheek:'Zoek het open boek bij de haard.',
@@ -147,11 +151,13 @@ export function explore(root,state,manage,exit){
   }
  }
  function enter(id){
+  if(id==='raad'&&!state.feast)return
   if(id==='team'&&!joined)return
   if(id==='beheer'&&!state.me.admin)return
   sheet.close();current=id;turn.value=rooms[id][1]
   stage.classList.remove('enter');void stage.offsetWidth;stage.classList.add('enter')
-  pano.load('images/kamers/'+id+'.png');paint()
+  stage.classList.toggle('conclave',id==='raad')
+  pano.load('images/kamers/'+(id==='raad'?'salon':id)+'.png');paint()
  }
  function show(title,html){
   q('#sheetTitle').textContent=title
@@ -159,7 +165,7 @@ export function explore(root,state,manage,exit){
   if(!sheet.open)sheet.showModal()
   sheet.scrollTop=0
  }
- const list=()=>Object.entries(rooms).filter(([id])=>id==='team'?joined:id!=='beheer'||state.me.admin).map(([id,[label]])=>`<button class="route" data-act="${id}" aria-current="${id===current}"><img src="images/kamers/${id}.png" alt="">${id==="team"?"Team · "+esc(team.name):label}</button>`).join('')
+ const list=()=>Object.entries(rooms).filter(([id])=>id==='raad'?false:id==='team'?joined:id!=='beheer'||state.me.admin).map(([id,[label]])=>`<button class="route" data-act="${id}" aria-current="${id===current}"><img src="images/kamers/${id}.png" alt="">${id==="team"?"Team · "+esc(team.name):label}</button>`).join('')
  const verses=[
   'Ik heb een mond van hout, maar spreek geen woord.',
   'Drie vonken openen mijn gouden slot.',
@@ -192,7 +198,8 @@ export function explore(root,state,manage,exit){
    try{localStorage.setItem('raadpost-'+state.me.id,String(state.social.messages.at(-1)?.at||0))}catch{}
    q('.tools [data-act=council]')?.classList.remove('new')
   }
-  if(id==='council'||id==='portrait')return council(show,state,action,perform,id)
+  if(id==='council'&&state.feast)return enter('raad')
+  if(id==='roster'||id.startsWith('meet-')||id==='council'||id==='portrait')return council(show,state,action,perform,id)
   if(id==='contributions')return contributions(show,state,action,perform)
   if(id==='feast'||id.startsWith('feast-'))return feast(show,state,action,perform,current,id)
 

@@ -22,6 +22,8 @@ g.winter.progress[12]={earned:['a','b','c','d','e']}
 assert.deepEqual(view(menu),{own:{},dishes:[dish]})
 assert.deepEqual(view(music),{own:{}})
 g.winter.until=0
+assert.deepEqual(view(music),{own:{}})
+g.winter.progress[14]={earned:['a','b','c','d','e']}
 assert.deepEqual(view(music),{own:{},songs})
 assert.deepEqual(view(other),{own:{}})
 assert.throws(()=>save({kind:'dish',...dish}),{http:409})

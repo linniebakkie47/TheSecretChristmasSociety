@@ -22,7 +22,7 @@ const count=(g,key)=>mission(g,key).done.length
 const swapped=g=>g.winter.exchangeOpen&&(count(g,'deposit')===5||g.winter.forced)
 const ready=g=>count(g,'execute')===5
 function released(g,id){
- return g.winter.progress[id].earned.length===5||Date.now()>=g.winter.until
+ return g.winter.progress[id].earned.length===5
 }
 export function activate(g,now){
  check(!g.winter,'De kersteditie is al actief.')
@@ -31,7 +31,7 @@ export function activate(g,now){
  check(g.missions.length===6&&m(1)?.title==='Het alibi van de kerstman'&&m(5)?.compass&&m(6)?.finale&&!m(6).repaired&&
   g.missions.every(x=>!x.done.length&&!x.frames?.length)&&m(1).at>now,'Het programma is inmiddels veranderd. Activering afgebroken.')
  const order=shuffle(ids(g)),jobs=shuffle([0,1,2,3,4])
- const w=g.winter={until:date(21,12),roles:{},progress:{},assignments:{},exchangeOpen:false,forced:false}
+ const w=g.winter={roles:{},progress:{},assignments:{},exchangeOpen:false,forced:false}
  order.forEach((id,i)=>{
   w.roles[id]=jobs[i]
   w.progress[id]={earned:[],checked:[],crumbs:[]}
@@ -42,10 +42,10 @@ export function activate(g,now){
   const task=m(id)||{id,done:[]}
   if(!m(id))g.missions.push(task)
   Object.assign(task,{title,body,at,...extra})
-  if(!extra.package)event(g,id===2?'Jullie feestopdracht ligt klaar':'Het missieboek is geopend',id===2?'Open het receptenboek en controleer de boodschappenlijst.':title,'book',{source:'mission-'+id,at})
+  if(!extra.package)event(g,id===2?'De menukaart is geopend':'Het missieboek is geopend',id===2?'Open het receptenboek en controleer de boodschappenlijst.':title,'book',{source:'mission-'+id,at})
  }
- plan(1,'Het verdwenen receptenboek','Vind samen de vijf voorwerpen in het receptenboek. Maak daarna een kerstige foto van jullie speurwerk zonder gezichten of oplossingen. Jullie geheime feesttaak staat in het receptenboek, uiterlijk vandaag om 12.00 uur.',now,{rewards:[],recipe:true})
- plan(2,'De menukaart met geheugenverlies','Kijk eerst in jullie geheime opdracht. The Secret Welcome verzorgt borrelhapjes, The Underground Bar de kerstcocktail en The Grand Finale het dessert. Alleen The Secret Feast en The Golden Table bedenken elk een klein hoofdgerecht om te delen. Koop de ingrediënten en pak het recept erbij. Het ontvangende team bereidt jullie bijdrage ter plekke. Keuken en servies zijn aanwezig. Geef jullie bijdrage een schuilnaam. Stuur de naam zonder klinkers via de Raadzaal naar een ander team en laat hen raden. Vul schuilnaam, ingrediënten en allergenen in bij Menu & muziek. Fotografeer één mysterieus ingrediënt voor de kerstgalerij.',date(21,12))
+ plan(1,'Het verdwenen receptenboek','Zoek samen vijf voorwerpen in de kamers. Tik op elk voorwerp en los het raadsel op. Het receptenboek wijst de weg en bewaart jullie vondsten. Bij de vijfde vondst verschijnt jullie geheime opdracht. Deel daarna een kerstige speurfoto zonder gezichten of oplossingen in de galerij.',now,{rewards:[],recipe:true})
+ plan(2,'De menukaart met geheugenverlies','Gebruik alleen jullie eigen geheime opdracht uit het receptenboek. Nog verzegeld? Zoek de vijf voorwerpen in de kamers. Geef jullie bijdrage een schuilnaam. Stuur de naam zonder klinkers via de Raadzaal naar een ander team en laat hen raden. Vul schuilnaam, ingrediënten en allergenen in bij Menu & muziek. Fotografeer één mysterieus ingrediënt voor de kerstgalerij.',date(21,12))
  plan(3,'Radio Rendier','Kies drie nummers met artiest. Eén om binnen te komen, één om vals mee te zingen en één waarop de boom zelf danst. Lever ze in via Menu & muziek. Maak een kerstige albumhoes zonder herkenbare gezichten.',date(23,16))
  plan(4,'Het verzegelde kerstpakket','Controleer de checklist. Pak het recept, de gebruiksaanwijzing, de spullen en de houdbare ingrediënten in. Houd verse ingrediënten apart gekoeld. Het andere team kookt op locatie. Servies is aanwezig. Pak één grappig teamcadeau apart in. Zet op elk pakje alleen jullie eigen teamnaam. Deel een raadselachtige detailfoto. Laat een ander team via de Raadzaal raden wat het is.',date(24,11))
  m(2).contribution='dish'
@@ -84,10 +84,6 @@ export function winterPlay(g,team,me,route,d){
   if(kind==='swap'){
    check(a!==b&&ids(g).includes(a)&&ids(g).includes(b)&&!released(g,a)&&!released(g,b),'Een onthulde taak kan niet meer wisselen.')
    ;[w.roles[a],w.roles[b]]=[w.roles[b],w.roles[a]]
-  }else if(kind==='release'){
-   check(Date.now()<w.until)
-   w.until=Date.now()
-   event(g,'Geheime feestpost','Bekijk jullie opdracht in het receptenboek.','feast-role')
   }else if(kind==='start'){
    check(!w.exchangeOpen&&Date.now()>=date(26,'09'),'De Raad kan de boom op 26 december vanaf 09.00 uur openen.')
    w.exchangeOpen=true
@@ -120,8 +116,8 @@ export function winterPlay(g,team,me,route,d){
  const valid=kind==='cookie'&&p.crumbs.length===3&&answer==='salon'||
   kind==='key'&&room==='bibliotheek'&&answer==='ster'||
   kind==='candle'&&room==='schat'&&answer==='3241'||
-  kind==='ribbon'&&(bag.receivedRibbon||answer==='strik')||
-  kind==='bell'&&validPhrase(g,team,answer)
+  kind==='ribbon'&&room==='raad'&&(bag.receivedRibbon||answer==='strik')||
+  kind==='bell'&&room==='raad'&&validPhrase(g,team,answer)
  check(valid,'Nog niet goed. Lees de aanwijzingen nog eens.')
  p.earned.push(kind)
  if(kind!=='ribbon'||!bag.receivedRibbon)bag.items[kind]++

@@ -25,3 +25,14 @@
 }
 @keyframes sealGlow{to{box-shadow:0 0 16px #f4ba52}}
 @keyframes openGift{from{transform:translateY(12px) scale(.8);opacity:0}}
+.conclave canvas{filter:brightness(.7) saturate(.85) hue-rotate(-12deg)}
+.conclave .walker,.conclave .toss{display:none!important}
+.hot.envoy{width:clamp(65px,12vh,106px);aspect-ratio:100/146;filter:drop-shadow(0 3px 9px #130800);z-index:2}
+.envoy .cloak{width:100%;height:100%;position:absolute;inset:0}
+.envoy .councilPortrait{position:absolute;top:3%;width:57%;background:#10241c;box-shadow:0 0 14px #ffe2a872}
+.hot.envoy b{top:96%;font:600 .82rem Georgia;max-width:123px;white-space:normal;text-align:center;border-radius:6px;color:#ffe0a2}
+.envoy small{display:block;color:#ddd;margin-top:3px;font:11px system-ui}
+.envoy .present{color:#acf4bc}
+.envoy:hover .councilPortrait,.envoy:focus-visible .councilPortrait{box-shadow:0 0 25px gold}
+.hot.relic .spark{background:radial-gradient(#ffe19755,#63370988);font-size:27px}
+@media(prefers-reduced-motion:no-preference){.hot.relic .spark{animation:relicGlow 2s ease-in-out infinite alternate}@keyframes relicGlow{to{transform:translateY(-5px);box-shadow:0 0 18px #ffcd69,0 0 34px #ffd37688}}}

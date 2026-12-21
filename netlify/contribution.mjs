@@ -14,7 +14,7 @@ export function contributionView(g,team){
  const entries=w.contributions||{}
  const result={own:entries[team.id]||{}}
  const role=w.roles?.[team.id]
- if(Date.now()>=w.until||w.progress?.[team.id]?.earned?.length===5){
+ if(w.progress?.[team.id]?.earned?.length===5){
   const all=g.teams.filter(t=>t.confirmed.length===3).map(t=>entries[t.id]).filter(Boolean)
   // Recipient lists never carry the sender, revision, or the other category.
   if(role===2)result.dishes=all.filter(e=>e.dish).map(e=>e.dish).sort((a,b)=>a.alias.localeCompare(b.alias,'nl'))

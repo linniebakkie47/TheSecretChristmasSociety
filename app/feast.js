@@ -1,6 +1,6 @@
 import {api,post,esc,notify} from './common.js'
 
-const items={key:'Gouden sleutel',cookie:'Peperkoekster',candle:'Eeuwige kaars',ribbon:'Rood lint',bell:'Zilveren kerstbel'}
+const items={key:'Gouden sleutel',cookie:'Peperkoekster',candle:'Eeuwige kaars',ribbon:'Verzegeld lint',bell:'Zilveren kerstbel'}
 const symbols={key:'🔑',cookie:'🍪',candle:'🕯️',ribbon:'🎀',bell:'🔔'}
 const crumbs={
  hal:['Ontvangsthal','De portier zag een koekje met een boek. “Kruimel liep door de hal. Hij bleef hier niet.”'],
@@ -12,10 +12,11 @@ const spots={
  bibliotheek:[.558,.42,'key','Vijf boeken'],schat:[.556,.355,'candle','Geheime lade']
 }
 export function feastSpot(room,state){
- const f=state.feast,spot=spots[room]
- if(!f||!spot||f.earned.includes(spot[2]))return ''
- const [u,v,kind,label]=spot
- return `<button class="hot" data-u="${u}" data-v="${v}" data-act="feast-${kind}"><span class="spark" aria-hidden="true">${symbols[kind]}</span><b>${label}</b></button>`
+ const f=state.feast
+ if(!f)return ''
+ const here=room==='raad'?[[.19,.34,'ribbon','Rood lint'],[.31,.34,'bell','Zilveren bel']]:spots[room]?[spots[room]]:[]
+ return here.filter(([u,v,k])=>!f.earned.includes(k)).map(([u,v,k,label])=>
+  `<button class="hot relic" data-u="${u}" data-v="${v}" data-act="feast-${k}"><span class="spark" aria-hidden="true">${symbols[k]}</span><b>${label}${k==='cookie'&&f.crumbs.includes(room)?' ✓':''}</b></button>`).join('')
 }
 function seals(f){
  return '<div class="feastSeals">'+Object.keys(items).map(k=>`<span class="${f.earned.includes(k)?'won':''}" aria-label="${items[k]} ${f.earned.includes(k)?'verdiend':'ontbreekt'}">${symbols[k]}</span>`).join('')+'</div>'
@@ -24,8 +25,8 @@ export function feastCard(state){
  const f=state.feast
  if(!f)return ''
  return `<section class="card feastCard"><div class="kicker">Missie 3 · Receptenboek · ${f.earned.length}/5</div>
- <h3>Het verdwenen receptenboek</h3><p>Alleen The Secret Feast en The Golden Table bedenken een klein hoofdgerecht. Elk team koopt ingrediënten en pakt het recept in. Het ontvangende team kookt op locatie. Servies is aanwezig. ${f.role?'Jullie bijdrage voor 15 personen is <b>'+esc(f.role.menu)+'</b>.':'Ontdek eerst jullie geheime taak voordat je boodschappen doet.'}</p>${seals(f)}
- ${f.role?'<button data-act="feast-role">Lees jullie geheime opdracht</button>':'<p>Verzamel vijf voorwerpen om jullie feesttaak te ontdekken. De Raad geeft de taak op 21 december om 12.00 uur ook vrij als er nog iets ontbreekt.</p>'}
+ <h3>Het verdwenen receptenboek</h3><p>${f.role?'Jullie opdracht is ontzegeld.':'Veeg rond in de kamers en tik op de voorwerpen. Los samen de raadsels op om jullie geheime opdracht te openen.'}</p>${seals(f)}
+ ${f.role?'<button data-act="feast-role">Lees jullie geheime opdracht</button>':'<p>Elke vondst telt voor jullie hele team.</p>'}
  <button class="secondary" data-act="feast">${f.earned.length===5?'✓ Bekijk de vijf voorwerpen':'Speur samen verder'}</button>
  ${f.role?'<button class="secondary" data-act="feast-package">Onder de boom · '+f.delivered+'/5</button>':''}</section>`
 }
@@ -49,6 +50,8 @@ export function feast(show,state,action,open,current,id){
  if(!f)return
  const kind=id.slice(6)
  const back=action('feast','Terug naar het receptenboek')
+ const nextCrumb=Object.keys(crumbs).find(r=>!f.crumbs.includes(r))||'salon'
+ const trails={cookie:[nextCrumb,'Kruimelspoor · '+crumbs[nextCrumb][0]],key:['bibliotheek','Zoek tussen de boeken'],candle:['schat','Zoek bij de lade in de Schatkamer'],ribbon:['council','Links boven de teams in de Raadzaal'],bell:['council','Rechts boven de teams in de Raadzaal']}
  const missing=k=>!f.earned.includes(k)
  const social=state.social
  const name=id=>esc(social?.teams.find(t=>t.id===id)?.name||'een ander team')
@@ -75,9 +78,9 @@ export function feast(show,state,action,open,current,id){
   return
  }
  if(!Object.hasOwn(items,kind)||!missing(kind)){
-  panel('Het verdwenen receptenboek',`<p>Kruimel ontkent alles. Toch vinden we overal glazuur tussen de lege bladzijden. Verzamel als team de vijf zegels om het boek te herstellen.</p>
+  panel('Het verdwenen receptenboek',`<p>Kruimel ontkent alles. Toch vinden we overal glazuur tussen de lege bladzijden. Tik op een aanwijzing om naar de juiste kamer te gaan. Veeg daar rond en tik op het glimmende voorwerp. Alleen opgeloste raadsels tellen mee. De losse linten in de vitrinekast zijn om te ruilen.</p>
    ${seals(f)}${f.role?action('feast-role','Open jullie geheime opdracht'):''}
-   ${Object.keys(items).map(k=>missing(k)?action('feast-'+k,symbols[k]+' '+items[k]):'<p>✓ '+items[k]+'</p>').join('')}
+   ${Object.keys(items).map(k=>missing(k)?action(trails[k][0],symbols[k]+' '+items[k]+' · '+trails[k][1]):'<p>✓ '+items[k]+'</p>').join('')}
    ${social?.phraseAnswer?'<article class="story">Geef deze halve spreuk door aan '+name(social.answerForId)+'<br>“'+esc(social.phraseAnswer)+'”</article>'+action('council','Open de Raadzaal'):''}
    ${action('book','Terug naar het missieboek')}`)
   return
@@ -95,7 +98,7 @@ export function feast(show,state,action,open,current,id){
   }
   if(f.crumbs.length===3)text+=form('Waar bleef Kruimel?')
  }
- if(kind==='ribbon')text=(social?.receivedRibbon?form('Verzegel het ontvangen lint','lint'):'<p>Geef via de Raadzaal een lint aan '+name(social?.answerForId)+'. Vraag '+name(social?.partnerId)+' om een lint met een ander zegel.</p>')+
+ if(kind==='ribbon')text=(social?.receivedRibbon?form('Verzegel het ontvangen lint','lint'):'<p>Geef via de Raadzaal een lint aan '+name(social?.answerForId)+'. Vraag '+name(social?.partnerId)+' om een lint met een ander zegel. Tik daarna opnieuw op het lint in deze kamer.</p>')+
   action('council','Open de Raadzaal')+'<details><summary>Niemand aanwezig? Los het noodraadsel op</summary><p>Ik heb twee lussen en twee staarten. Trek aan één staart en ik verdwijn. Wat ben ik?</p>'+form('Het antwoord')+'</details>'
  if(kind==='bell')text='<p>Maak deze spreuk af met de hulp van '+name(social?.partnerId)+'.</p><article class="story">'+esc(mine?.phrase||'')+'</article>'+action('council','Open de Raadzaal')+
   '<details><summary>Niemand aanwezig? Open de noodspreuk</summary><p>Zodra je mijn naam hardop zegt, verbreek je mij. Vul mijn naam in.</p></details>'+form('Ontbrekende helft of antwoord op de noodspreuk')

@@ -59,6 +59,10 @@ export function council(show,s,action,open,mode){
   show(title,'<div id="council">'+body+'</div>')
   return document.querySelector('#council')
  }
+ if(mode.startsWith('meet-')){
+  const target=s.social.teams.find(t=>t.id===Number(mode.slice(5)))
+  if(target)return conversation(section,s,target,back,action)
+ }
  if(mode==='portrait')return edit(section,me,back,open)
  const root=section('De Raadzaal',`
  <p>Kies een team voor een privégesprek of stuur een kerstcadeautje. Jullie schrijven namens het team. Houd jullie namen geheim.</p>
@@ -228,4 +232,21 @@ function edit(section,team,back,open){
    notify('Jullie teamportret is bewaard.')
   }catch(err){error.textContent=err.message}finally{lock(false)}
  }
+}
+
+export function delegates(s){
+ return (s.social?.teams||[]).map((t,i)=>{
+  const coat=['#802037','#10544a','#413971','#834e1e','#264f78'][i]
+  const hasMail=s.social.messages.some(m=>m.from===t.id&&m.to===s.me.teamId)
+  return `<button class="hot envoy" data-u="${.01+i*.12}" data-v=".54" data-act="meet-${t.id}" aria-label="${esc(t.name)} · ${t.online?'Online':'Offline'}">
+  <svg class="cloak" viewBox="0 0 100 146" aria-hidden="true">
+   <ellipse cx="50" cy="139" rx="49" ry="6" fill="#100905" opacity=".7"/>
+   <path d="M22 135v-15h20v18H15q0-5 7-6M78 135v-15H58v18h27q0-5-7-6" fill="#211614" stroke="#be8e46"/>
+   <path d="M20 50Q11 4 50 2Q89 4 80 50L99 126Q50 143 1 126Z" fill="${coat}" stroke="#d7a555" stroke-width="2"/>
+   <path d="M33 59L15 124L42 130L50 64L58 130L85 124L67 59" fill="#000" opacity=".32"/>
+   <path d="M16 53Q50 82 84 53" stroke="#f6e1ba" stroke-width="8" fill="none"/>
+   <path d="M50 68V130M4 121Q50 137 96 121" fill="none" stroke="#f6bd60" stroke-width="2"/>
+   <path d="M50 60l7 10-7 11-7-11Z" fill="#ffdb7e"/>
+  </svg>${portrait(t)}<b>${esc(t.name)}<small class="${t.online?'present':''}">${t.online?'● Online':'○ Offline'}${t.id===s.me.teamId?' · Jullie':hasMail?' · ✉':''}</small></b></button>`
+ }).join('')
 }

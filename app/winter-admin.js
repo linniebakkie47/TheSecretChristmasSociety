@@ -13,7 +13,7 @@ export function winterAdmin(container,admin,refresh){
  const name=id=>id==null?'De Raad':teams.find(t=>t.id===Number(id))?.name||'Team '+id
  const progress=id=>w.progress?.[id]||{}
  const role=id=>roleOptions[w.roles?.[id]]
- const released=id=>progress(id).released||Date.now()>=w.until
+ const released=id=>progress(id).released
  const choices=groups.filter(t=>!released(t.id))
  const delivered=w.deliveries||[],executed=w.executions||[]
  const messages=social?.messages||[]
@@ -44,8 +44,7 @@ export function winterAdmin(container,admin,refresh){
   <label>Tweede team<select name="b" required>${options(choices)}</select></label>
   <button>Opdrachten omwisselen</button></form>`:''}
  </details>
- ${choices.length?`<p>Automatische vrijgave · ${date(w.until)} (Nederlandse tijd)</p>
- <button data-command="release">Geef alle opdrachten nu vrij</button>`:''}
+ <p>Elk team ontdekt zijn taak na vijf vondsten.</p>
  <h3>Een team helpen</h3>
  <form data-command="gift">
   <label>Ontvanger<select name="recipient" required>${options(groups)}</select></label>
@@ -75,7 +74,6 @@ export function winterAdmin(container,admin,refresh){
    if(busy)return
    error.textContent=''
    let question={
-    release:'Alle teams nu hun geheime opdracht geven? Je kunt deze daarna niet meer omwisselen.',
     start:'Zijn de teams op locatie? Inleveren van kerstpakketten nu starten?',
     force:'Zijn alle vijf de pakketten fysiek aanwezig? De verdeling nu onthullen, ook al ontbreken er inleverbevestigingen?'
    }[kind]
