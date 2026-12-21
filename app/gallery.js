@@ -24,8 +24,8 @@ async function jpeg(file){
  }finally{img.close()}
 }
 
-export function frameMission(show,m,team){
- const tip=state.masked?'Maak een kerstige detailfoto. Houd gezichten, namen, cadeau-inhoud en geheime aanwijzingen buiten beeld.':tips[ideas.findIndex(i=>i.title===m.title)]||'Breng jullie missie in beeld met iets kerstigs. Houd geheime aanwijzingen buiten beeld.'
+export function frameMission(show,m,team,state){
+ const tip=state.feast&&m.id===4?'Fotografeer jullie ingepakte kerstpakket en het aparte cadeautje thuis onder jullie eigen boom. Houd de inhoud en gezichten geheim. Deze foto rondt de inpakmissie af.':m.package==='deposit'?'Maak op locatie een foto van jullie pakketten onder de gezamenlijke kerstboom. Deze foto telt voor de cadeauwissel.':state.masked?'Maak een kerstige detailfoto. Houd gezichten, namen, cadeau-inhoud en geheime aanwijzingen buiten beeld.':tips[ideas.findIndex(i=>i.title===m.title)]||'Breng jullie missie in beeld met iets kerstigs. Houd geheime aanwijzingen buiten beeld.'
  show('Jullie kerstportret',`<form id="portrait">
  <div class="kicker">${esc(team.name)}</div><h3>${esc(m.title)}</h3><p>${tip}</p>
  <p>Eén foto per team. Alle ingelogde spelers kunnen de foto en titel zien. Vraag toestemming aan iedereen in beeld.</p>

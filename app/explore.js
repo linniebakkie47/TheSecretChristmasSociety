@@ -239,7 +239,7 @@ export function explore(root,state,manage,exit){
   }
   if(id.startsWith('frame-')){
    const m=state.missions.find(m=>m.id===Number(id.slice(6)))
-   if(m&&joined&&!m.waiting&&team.confirmed.length===3)frameMission(show,m,team)
+   if(m&&joined&&!m.waiting&&team.confirmed.length===3)frameMission(show,m,team,state)
    return
   }
   if(id.startsWith('mail-')){

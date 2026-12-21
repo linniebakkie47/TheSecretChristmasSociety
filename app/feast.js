@@ -28,7 +28,7 @@ export function feastCard(state){
  <h3>Het verdwenen receptenboek</h3><p>${f.role?'Jullie opdracht is ontzegeld.':'Veeg rond in de kamers en tik op de voorwerpen. Los samen de raadsels op om jullie geheime opdracht te openen.'}</p>${seals(f)}
  ${f.role?'<button data-act="feast-role">Lees jullie geheime opdracht</button>':'<p>Elke vondst telt voor jullie hele team.</p>'}
  <button class="secondary" data-act="feast">${f.earned.length===5?'✓ Bekijk de vijf voorwerpen':'Speur samen verder'}</button>
- ${f.role?'<button class="secondary" data-act="feast-package">Onder de boom · '+f.delivered+'/5</button>':''}</section>`
+ ${f.role?'<button class="secondary" data-act="feast-package">Thuis inpakken & inleveren op locatie</button>':''}</section>`
 }
 function packagePage(s,action){
  const f=s.feast
@@ -36,14 +36,24 @@ function packagePage(s,action){
   const m=s.missions.find(x=>x.package===kind)
   return m?action('frame-'+m.id,title):'<p>De Raad opent de foto-opdracht op locatie.</p>'
  }
- return `<p>Leg alle pakketten met alleen jullie eigen teamnaam onder de kerstboom. Zet gekoelde ingrediënten met jullie teamnaam in de koelkast. Stop het recept met een verwijzing naar de koelkast in het pakket.</p>
+ const home=s.missions.find(m=>m.id===4)
+ const delivered=s.missions.some(m=>m.package==='deposit')
+ const complete=home?.done.includes(s.me.teamId)
+ return `<h3>Thuis · Het verzegelde kerstpakket</h3>
+ <p>Leg de ingepakte spullen en het aparte cadeau onder jullie eigen boom. Eén teamfoto van de pakjes in de galerij rondt de missie af.</p>
+ ${complete?'<p>✓ Thuismissie afgerond</p>'+action('gallery','Bekijk de kerstgalerij'):home?action('frame-4','Fotografeer de pakjes thuis'):'<p>De inpakmissie opent op 24 december om 11.00 uur. Je kunt de foto alvast maken en dan uploaden.</p>'}
+ <h3>Tweede Kerstdag · Alles mee</h3>
+ <p>Neem alle fysieke onderdelen uit jullie missies mee, inclusief de pakjes, ingrediënten, recept, allergenenkaart, instructies en teamattributen. De digitale vondsten blijven in de app.</p>
+ ${f.role?action('feast-role','Open jullie paklijst'):''}
+ ${!delivered?'<p>De Raad opent de cadeauwissel op locatie. Jullie kunnen gewoon doorgaan met de dagmissies.</p>'+action('book','Naar het missieboek'):`<h3>Bij de gezamenlijke boom</h3><p>Leg alle pakketten met alleen jullie eigen teamnaam onder de kerstboom. Zet gekoelde ingrediënten met jullie teamnaam in de koelkast. Stop het recept met een verwijzing naar de koelkast in het pakket.</p>
  <div class="kicker">${f.delivered}/5 teams hebben geleverd</div>
- ${!f.deposited?photo('deposit','Maak een foto onder de boom'):'<p>✓ Jullie pakketten liggen klaar.</p>'}
+ ${!f.deposited?photo('deposit','Maak de inleverfoto op locatie'):'<p>✓ Jullie pakketten liggen klaar.</p>'}
  ${!f.exchange?'<p>Wacht op de verwisseling en kijk dan hier opnieuw.</p>':
  '<article class="story">Pak alle pakketten van <strong>'+esc(f.exchange)+'</strong>. Lees het recept, bereid de bijdrage in de keuken en voer de opdracht uit. Bewaar het aparte cadeautje tot na jullie bewijsfoto.</article>'+
  (f.executed?'<p>✓ Bewijsfoto ingelijst! Pak jullie verrassing uit.</p>':photo('execute','Deel jullie bewijsfoto'))}
  <p>${f.executedCount}/5 opdrachten uitgevoerd. ${f.ready?'Tijd om de Noordster te herstellen!':'Alle vijf teams zijn nodig voor de finale.'}</p>
- ${action('book','Naar het missieboek')}`
+ ${action('book','Naar het missieboek')}`}
+ `
 }
 export function feast(show,state,action,open,current,id){
  const f=state.feast
@@ -57,14 +67,14 @@ export function feast(show,state,action,open,current,id){
  const name=id=>esc(social?.teams.find(t=>t.id===id)?.name||'een ander team')
  const mine=social?.teams.find(t=>t.id===state.me.teamId)
  const panel=(title,body)=>show(title,'<div class="feastPanel" data-feast-view="'+esc(id)+'">'+body+'</div>')
- if(kind==='package')return panel('De grote verwisseling',packagePage(state,action)+back)
+ if(kind==='package')return panel('Jullie kerstpakket',packagePage(state,action)+back)
  if(kind==='role'&&f.role){
   panel(f.role.title,`<div class="kicker">Alleen voor jullie team</div>
    <article class="story">${esc(f.role.body)}</article>
    <p>Suggestie voor het grappige cadeau · houd het klein, bijvoorbeeld € 15 per team.</p>
-   <h3>Onze gezamenlijke checklist</h3>
+   <h3>Onze checklist en paklijst</h3>
    ${f.role.checks.map((text,i)=>`<label class="feastCheck"><input type="checkbox" data-check="${i}" ${f.checked.includes(i)?'checked':''}>${esc(text)}</label>`).join('')}
-   ${action('contributions','Menu & muziek')+action('chat','Overleg met je team')+action('feast-package','Onder de boom')+back}`)
+   ${action('contributions','Menu & muziek')+action('chat','Overleg met je team')+action('feast-package','Thuisfoto en cadeauwissel')+back}`)
   for(const box of document.querySelectorAll('.feastCheck input'))box.onchange=async()=>{
    box.disabled=true
    const index=Number(box.dataset.check)

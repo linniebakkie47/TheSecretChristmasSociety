@@ -24,7 +24,7 @@ export function winterAdmin(container,admin,refresh){
   return `<hr><strong>${esc(n)}</strong>
    <p>Receptenboek · ${count(p.earned)}/5 onderdelen · ${count(p.crumbs)}/3 ontmoetingen met Kruimel</p>
    <p>${released(id)?'Opdracht vrijgegeven':'Nog geheim'} · ${count(p.checked)}/${r?.checks?.length??'–'} taken afgevinkt</p>
-   <p>${delivered.includes(id)?'✓ Pakket onder de boom':'○ Nog in te leveren'} · ${executed.includes(id)?'✓ Uitgevoerd':'○ Nog uit te voeren'}</p>`
+   <p>${admin.missions.find(m=>m.id===4)?.done.includes(id)?'✓ Thuisfoto':'○ Nog geen thuisfoto'} · ${delivered.includes(id)?'✓ Op locatie ingeleverd':'○ Nog in te leveren'} · ${executed.includes(id)?'✓ Uitgevoerd':'○ Nog uit te voeren'}</p>`
  }).join('')
  container.innerHTML=`
  <details><summary>Receptenboek en kerstpakketten</summary>

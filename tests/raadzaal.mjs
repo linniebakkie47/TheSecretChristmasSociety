@@ -22,3 +22,26 @@ for(const [k,r] of Object.entries({key:'bibliotheek',cookie:'salon',candle:'scha
  assert.ok(!feastSpot(r,s).includes('feast-'+k))
 }
 console.log('Vijf teamfiguren, kamerlinks en vindbare voorwerpen gecontroleerd')
+s.missions=[{id:4,done:[]}]
+const packageText=()=>{
+ let text=''
+ feast((title,html)=>{text=html},s,id=>'['+id+']',null,'hal','feast-package')
+ return text
+}
+assert.match(packageText(),/frame-4/)
+assert.doesNotMatch(packageText(),/inleverfoto op locatie/)
+s.missions[0].done.push(1)
+assert.match(packageText(),/Thuismissie afgerond/)
+s.missions.push({id:8,package:'deposit'})
+assert.match(packageText(),/frame-8/)
+const {frameMission}=await renderer('gallery')
+const form={elements:{picture:{}},querySelector:()=>({})}
+globalThis.document={querySelector:()=>form}
+for(const m of s.missions){
+ let text=''
+ frameMission((title,html)=>{text=html},m,teams[0],s)
+ assert.match(text,m.id===4?/eigen boom/:/gezamenlijke kerstboom/)
+ assert.equal(typeof form.onsubmit,'function')
+}
+delete globalThis.document
+console.log('Fotovenster thuis en op locatie apart gecontroleerd')
