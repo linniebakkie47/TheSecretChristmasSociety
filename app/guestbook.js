@@ -17,8 +17,8 @@ export function openingMission(s,team){
 }
 
 export function guestbook(show,s){
- show('Kerstgroeten',`<form id="guestNote"><label>Schrijf in het gastenboek<textarea required maxlength="400" rows="3" placeholder="Wie zoekt er nog een teamlid?"></textarea></label>
- <small>Alle ingelogde spelers kunnen je groet en schuilnaam zien.</small>
+ show('Kerstgroeten',`<form id="guestNote"><label>Schrijf in het gastenboek<textarea required maxlength="400" rows="3" placeholder="Een kerstgroet van ons team…"></textarea></label>
+ <small>${s.masked?'Je schrijft namens je team. Gebruik geen persoonsnamen.':'Alle spelers kunnen je groet zien.'}</small>
  <p class="error" role="alert"></p><button>Plaats mijn groet</button></form>
  <button class="secondary" data-act="people">Terug naar de spelers</button><section id="notes" aria-live="polite"></section>`)
  const form=document.querySelector('#guestNote'),input=form.querySelector('textarea'),error=form.querySelector('.error')

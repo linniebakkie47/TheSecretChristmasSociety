@@ -1,3 +1,6 @@
+import {council,updateCouncil,portrait} from './council.js'
+import {feast,feastSpot,feastCard} from './feast.js'
+import {contributions} from './contribution.js'
 import {elf,helpers,workshop,animateWorkshop} from './elves.js'
 import {openingMission,guestbook,renderNotes} from './guestbook.js'
 import {settings,board} from './bell.js'
@@ -76,7 +79,9 @@ export function explore(root,state,manage,exit){
    const [u,v]=stars[current]
    html+=`<button class="hot star" data-u="${u}" data-v="${v}" data-act="star" aria-label="Lichtspoor verzamelen"><span class="spark">✧</span></button>`
   }
-  if(current!=='team'&&current!=='beheer'){
+  html+=feastSpot(current,state)
+  if(current==='team'&&state.feast)html+='<button class="hot" data-u=".425" data-v=".44" data-act="portrait">'+portrait(state.social.teams.find(t=>t.id===team.id))+'<b>Teamportret</b></button>'
+  if(!state.masked&&current!=='team'&&current!=='beheer'){
    const guests=online.filter(p=>p.id!==state.me.id&&p.room===current)
    const slots=[0,-1,1,-2,2,-3,3,-4,4,-5,5,-6,6,-7]
    guests.forEach((p,i)=>{
@@ -102,12 +107,23 @@ export function explore(root,state,manage,exit){
   if(sound&&signal&&signal!==lastMail&&mail.some(m=>!lastMail.split(',').includes(String(m.id))))chime(true)
   lastMail=signal
   postMark=JSON.stringify([team?.id,team?.confirmed.length,team?.confirmed.length===3?state.missions.map(m=>[m.id,m.at]):[]])
-  q('.tools').innerHTML=tool('routes','noordster','Kamers')+tool('profile','icoon-profiel','Profiel')+tool('people','icoon-team',pending?'Uitnodiging!':online.length+' online')+tool('post','icoon-berichten','Post')+tool('inventory','icoon-inventaris',found.size+'/3 sporen')
+  q('.tools').innerHTML=tool('routes','noordster','Kamers')+tool('profile','icoon-profiel','Profiel')+(state.feast?tool('council','icoon-team','Raadzaal'):tool('people','icoon-team',pending?'Uitnodiging!':online.length+' online'))+tool('post','icoon-berichten','Post')+tool('inventory','icoon-inventaris',found.size+'/3 sporen')
+  if(state.feast){
+   const last=state.social.messages.filter(m=>m.to===team.id).at(-1)?.at||0
+   let read=0
+   try{read=Number(localStorage.getItem('raadpost-'+state.me.id)||0)}catch{}
+   q('.tools [data-act=council]').classList.toggle('new',last>read)
+  }
   const first=q('#taskOne')
   const trio=team?.confirmed.length===3
   first.hidden=current!=='hal'||(trio&&found.size===3)
   first.dataset.act=trio?'inventory':'book'
   first.textContent=trio?'Missie 2 · Lichtsporen · '+found.size+'/3 ›':'Missie 1 · Vorm je team · '+(team?.confirmed.length||1)+'/3 ›'
+  if(state.feast&&current==='hal'){
+   first.hidden=false
+   first.dataset.act='book'
+   first.textContent=state.feast.exchange&&!state.feast.executed?'🎁 De grote verwisseling ›':state.feast.role?'Missieboek · Jullie geheime taak ›':'Receptenboek · '+state.feast.earned.length+'/5 ›'
+  }
   unread=!!mail.length||!!team&&postMark!==seen
   const postButton=q('.tools [data-act=post]')
   postButton.classList.toggle('new',unread)
@@ -117,7 +133,7 @@ export function explore(root,state,manage,exit){
    team:'Tik op de tafel om je team te schrijven.',
    hal:unread?'Nieuwe post! Tik op de brievenbus.':'Veeg om rond te kijken · Tik op een lichtje',
    bibliotheek:'Zoek het open boek bij de haard.',
-   salon:online.some(p=>p.room==='salon'&&p.id!==state.me.id)?'Tik op een portret · Veeg voor meer gasten':'Nog niemand anders bij het haardvuur.',
+   salon:state.feast?'Bezoek de Raadzaal om een ander team te spreken.':online.some(p=>p.room==='salon'&&p.id!==state.me.id)?'Tik op een portret · Veeg voor meer gasten':'Nog niemand anders bij het haardvuur.',
    kaart:'Kijk door de verrekijker of bekijk de kaart.',
    schat:'Drie lichtsporen openen de kist.',
    beheer:'Tik op het bureau voor het beheer.'
@@ -169,7 +185,17 @@ export function explore(root,state,manage,exit){
    '<button class="secondary" data-act="traceSound">'+(traceSound?'Spoorgeluid uitzetten':'Spoorgeluid aanzetten')+'</button>'+
    (found.size?action('melody','♫ Luister naar je lichtspoor'):'')+action('book','Terug naar het missieboek'))
  }
- function perform(id){
+ const winterMenu=()=>state.feast?action('council','De Raadzaal')+action('feast','Het receptenboek')+action('contributions','Menu & muziek'):''
+ function perform(id,fresh){
+  if(fresh?.me){state=fresh;paint()}
+  if(id==='council'&&state.social){
+   try{localStorage.setItem('raadpost-'+state.me.id,String(state.social.messages.at(-1)?.at||0))}catch{}
+   q('.tools [data-act=council]')?.classList.remove('new')
+  }
+  if(id==='council'||id==='portrait')return council(show,state,action,perform,id)
+  if(id==='contributions')return contributions(show,state,action,perform)
+  if(id==='feast'||id.startsWith('feast-'))return feast(show,state,action,perform,current,id)
+
   if(id==='sound'){
    sound=!sound;traceSound=sound;const b=q('[data-act=sound]')
    b.setAttribute('aria-pressed',String(sound));b.setAttribute('aria-label',sound?'Geluid uitzetten':'Geluid aanzetten');b.textContent=sound?'♫':'♪'
@@ -206,7 +232,7 @@ export function explore(root,state,manage,exit){
   }
   if(id.startsWith('frame-')){
    const m=state.missions.find(m=>m.id===Number(id.slice(6)))
-   if(m&&joined&&team.confirmed.length===3)frameMission(show,m,team)
+   if(m&&joined&&!m.waiting&&team.confirmed.length===3)frameMission(show,m,team)
    return
   }
   if(id.startsWith('mail-')){
@@ -234,16 +260,25 @@ export function explore(root,state,manage,exit){
     paint()
     break
    case 'chat':if(joined)chatRoom(show,state,team);else perform('board');break
-   case 'menu':show('Het genootschap',action('board','Activiteitenbord')+action('bell','🔔 Kerstbel en installatie')+action('intro','▷ Introfilm · 1 minuut')+action('routes','Alle kamers')+action('gallery','De kerstgalerij')+(joined?action('team','Teamkamer · '+esc(team.name)):'')+action('people','Gastenboek en mijn team')+action('profile','Mijn dossier')+action('book','Missies')+(state.me.admin?action('control','Beheer'):'')+action('exit','Uitloggen'));break
+   case 'menu':show('Het genootschap',winterMenu()+action('board','Activiteitenbord')+action('bell','🔔 Kerstbel en installatie')+action('intro','▷ Introfilm · 1 minuut')+action('routes','Alle kamers')+action('gallery','De kerstgalerij')+(joined?action('team','Teamkamer · '+esc(team.name)):'')+action('people','Gastenboek en mijn team')+action('profile','Mijn dossier')+action('book','Missies')+(state.me.admin?action('control','Beheer'):'')+action('exit','Uitloggen'));break
    case 'exit':exit();break
    case 'control':if(state.me.admin)manage();break
-   case 'routes':show('Kies een kamer',action('gallery','✦ De kerstgalerij')+list()+'<h3>In deze kamer</h3>'+rooms[current][2].filter(x=>x[3]&&!rooms[x[2]]).map(x=>action(x[2],x[3])).join(''));break
+   case 'routes':show('Kies een kamer',winterMenu()+action('gallery','✦ De kerstgalerij')+list()+'<h3>In deze kamer</h3>'+rooms[current][2].filter(x=>x[3]&&!rooms[x[2]]).map(x=>action(x[2],x[3])).join(''));break
    case 'profile':show('Mijn dossier',profile(state.me,state.questions));break
    case 'greetings':guestbook(show,state);break
-   case 'people':show('Gastenboek',action('greetings','✎ Lees en schrijf kerstgroeten · '+(state.notes?.length||0))+(team?teamView(state,team):'')+(joined?action('team','Teamkamer · '+esc(team.name)):'')+room(state,team,rooms)+action('salon','Ga naar de salon'));break
+   case 'people':
+    if(state.masked&&team)return show('Ons team',teamView(state,team)+action('chat','Teamgesprek')+action('portrait','Teamportret wijzigen')+action('council','Naar de Raadzaal')+action('greetings','Gastenboek'))
+    show('Gastenboek',action('greetings','✎ Lees en schrijf kerstgroeten · '+(state.notes?.length||0))+(team?teamView(state,team):'')+(joined?action('team','Teamkamer · '+esc(team.name)):'')+room(state,team,rooms)+action('salon','Ga naar de salon'));break
    case 'letter':sealed(show,'Het genootschap',()=>perform('welcome'));break
    case 'welcome':show('Een brief voor jou',picture('open-brief')+`<div class="story">Beste ${esc(state.me.alias||state.me.name)},<br><br>De Noordster is in drie stukken gebroken. De oude legende zegt dat ze pas weer straalt als vijf teams iets voor elkaar doen. Pas als we de Noordster samen herstellen, kan het feest beginnen. Kijk door de verrekijker in de Kaartenkamer om te zien wat er vannacht gebeurde.<br><br>Zoek twee teamleden in de kamers. Het open boek in de bibliotheek vertelt jullie wat er op het programma staat.<br><br>Volg de lichtsporen bij de boom, de boeken en de wandkaart. De schatkist wacht.</div>`+action('salon','Naar de salon'));break
-   case 'book':show('Het missieboek',openingMission(state,team)+traceCard()+(team?.confirmed.length===3?missions(state.missions,team):''));break
+   case 'book':{
+    const archive=openingMission(state,team)+traceCard()
+    const scheduled=state.missions.filter(m=>!m.package).sort((a,b)=>Number(!!b.routeCard||!!b.finale)-Number(!!a.routeCard||!!a.finale)||b.at-a.at)
+    show('Het missieboek',state.feast?
+     '<p>📷 Sluit elke missie af met één kerstfoto per team. Zo groeit de kerstgalerij bij elke opdracht!</p>'+action('gallery','Bekijk de kerstgalerij')+feastCard(state)+action('contributions','Menu & muziek')+action('council','De Raadzaal')+missions(scheduled,team)+'<details><summary>Teamvorming en lichtsporen · '+found.size+'/3</summary>'+archive+'</details>':
+     archive+(team?.confirmed.length===3?missions(scheduled,team):''))
+    break
+   }
    case 'map':show('De geheime kaart',picture('kaart')+'<p>Volg de gouden ster. De eindbestemming blijft nog geheim.</p>'+list());break
    case 'scope':
     sheet.close()
@@ -267,13 +302,15 @@ export function explore(root,state,manage,exit){
  function celebrate(m){
   if(!m||!team)return
   if(sound)chime(true)
-  show('Het licht is terug',starCard({...m,repaired:true},team)+action('frame-'+m.id,'Maak jullie teamportret')+action('book','Missieboek'))
+  const names=state.teams.map(t=>'<p><b>'+esc(t.name)+'</b><br>'+esc((t.members||[]).map(id=>state.players.find(p=>p.id===id)?.alias).filter(Boolean).join(' · '))+'</p>').join('')
+  show('Het licht is terug',(state.social?'<div class="starJoin" aria-hidden="true"><i></i><i></i><i></i></div><h3>De maskers mogen af!</h3>'+names:'')+starCard({...m,repaired:true},team)+action('frame-'+m.id,'Maak jullie teamportret')+action('book','Missieboek'))
  }
  const lit=e=>celebrate(state.missions.find(m=>m.id===e.detail))
  document.addEventListener('star-lit',lit)
  function reveal(e){
   const m=state.missions.find(m=>m.id===e.detail)
   if(!m)return
+  if(m.package)return perform('feast-package')
   show('Missie geslaagd!',picture(m.reward?'uitnodiging':'noordster')+(m.reward?'<article class="story opened"><b>Alleen voor '+esc(team.name)+'</b>\n'+esc(m.reward)+'</article>':'<p>'+esc(m.title)+' is afgerond.</p>')+action('gallery','Bewonder jullie schilderij')+action('book','Terug naar het missieboek')+action('chat','Overleg met je team'))
  }
  document.addEventListener('mission-complete',reveal)
@@ -293,9 +330,29 @@ export function explore(root,state,manage,exit){
     notify(team?'Je team is nu '+team.name+'.':'Je bent nu zonder team.')
     return
    }
+   if(state.masked&&!s.masked&&s.social){
+    state=s;paint()
+    if(!q('#portrait')&&!q('#profile'))celebrate(s.missions.find(m=>m.finale&&m.repaired))
+    return
+   }
+   if(s.social){
+    const changed=JSON.stringify([s.feast,s.missions])!==JSON.stringify([state.feast,state.missions])
+    const panel=q('.feastPanel')?.dataset.feastView
+    if(changed&&sheet.open&&(panel==='feast-package'||panel==='feast'||q('.feastCard'))){
+     const y=sheet.scrollTop
+     state=s;paint();perform(panel||'book');sheet.scrollTop=y
+     return
+    }
+    state.social=s.social
+    state.contribution=s.contribution
+    state.missions=s.missions
+    state.feast=s.feast
+    state.masked=s.masked
+    if(q('#council')&&sheet.open)updateCouncil(s)
+   }
    if(q('#notes')){state.notes=s.notes;renderNotes(s)}
    if((q('.openingTask')||q('.gathering'))&&!q('#inviteDialog').open){
-    const changed=JSON.stringify([s.teams,s.players])!==JSON.stringify([state.teams,state.players])
+    const changed=JSON.stringify([s.teams,s.players,s.missions])!==JSON.stringify([state.teams,state.players,state.missions])
     if(changed){
      const view=q('.openingTask')?'book':'people',scroll=sheet.scrollTop
      state=s;paint();perform(view);sheet.scrollTop=scroll

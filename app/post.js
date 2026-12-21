@@ -35,7 +35,7 @@ export function renderChat(messages){
  if(bottom)box.scrollTop=box.scrollHeight
 }
 export function chatRoom(show,state,team){
- show(team.name,`<p class="muted">Je team en de beheerder kunnen deze berichten lezen. Ze worden bewaard.</p>
+ show(team.name,`${state.feast?'<button data-act="portrait">Wijzig jullie teamportret</button><button data-act="feast">Receptenboek</button><button data-act="council">De Raadzaal</button>':''}<p class="muted">Je team en de beheerder kunnen deze berichten lezen. Ze worden bewaard.</p>
  <div id="conversation" role="log" aria-live="polite"></div>
  <form id="sendChat"><label>Bericht aan je team<textarea required maxlength="1000" rows="2" name="body"></textarea></label><p class="error" role="alert"></p><button>Plaats bericht</button></form>`)
  renderChat(state.chat)

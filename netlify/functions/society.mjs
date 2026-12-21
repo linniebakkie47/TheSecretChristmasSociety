@@ -35,6 +35,16 @@ export default async function handler(req){
    await client.query('COMMIT')
    return reply({error:err.message},401)
   }
+  // The row is locked, authenticated activation is single-use, and no new game state
+  // has been written. Archive the original game and photos in the same transaction.
+  if(route==='winter-start'){
+   await client.query('CREATE TABLE IF NOT EXISTS society_winter_archive (id integer PRIMARY KEY, created_at timestamptz DEFAULT now(), game jsonb NOT NULL, paintings jsonb NOT NULL)')
+   const saved=await client.query(`INSERT INTO society_winter_archive(id,game,paintings)
+    SELECT id,game,(SELECT COALESCE(jsonb_agg(to_jsonb(p)), '[]'::jsonb) FROM society_paintings p)
+    FROM society_game WHERE id=1 RETURNING created_at`)
+   if(saved.rowCount!==1)throw Error('Archive unavailable')
+   output.archived=saved.rows[0].created_at
+  }
   if(route==='done'){
    await client.query('INSERT INTO society_paintings(mission,team,photo) VALUES($1,$2,$3)',[output.mission,output.team,output.photo])
    delete output.photo

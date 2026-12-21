@@ -21,7 +21,7 @@ function profile(me,questions) {
     <p class="muted" id="photoState" role="status">${me.photo?'Je huidige foto blijft bewaard.':'Een foto is optioneel.'}</p>
     <label>Je schuilnaam<input name="alias" required minlength="2" maxlength="60" placeholder="Bijvoorbeeld Baron van de Kerstkrans" value="${esc(me.alias || '')}"></label>
     <label>${esc(questions[0])}<textarea name="story" rows="3" maxlength="300" required ${questions[0]==='Wat is je favoriete kerstmoment?'?'placeholder="Als iedereen nog in pyjama aan het kerstontbijt zit…"':''}>${esc(story)}</textarea></label>
-    <p class="muted">Andere spelers zien je schuilnaam, portret en dit antwoord.</p>
+    <p class="muted">Tijdens de geheime teamfase zien andere teams je portret en je schuilnaam niet.</p>
     <h3>Alleen voor jou</h3>
     <label>${esc(questions[1])}<input name="song" required maxlength="160" value="${esc(song)}"></label>
     <label>${esc(questions[2])}<input name="snack" required maxlength="160" value="${esc(snack)}"></label>
@@ -78,8 +78,9 @@ function missions(list, team) {
     return `<section class="card">
       <p class="muted">${time}</p><h3>${esc(m.title)}</h3>
       <p>${esc(m.body).replaceAll('\n','<br>')}</p>
-      ${m.finale?starCard(m,team):''}
-      ${m.finale&&!m.repaired?'':m.done.includes(team.id) ? `<strong>Voltooid door jullie team</strong><button class="secondary" data-act="gallery">Bekijk de kerstgalerij</button>${m.reward?`<article class="story opened"><b>✦ Alleen voor jullie team</b>\n${esc(m.reward)}</article>`:''}` :
+      ${m.clue?'<article class="story opened">'+esc(m.clue)+'</article><button data-act="council">Wissel kaartjes uit in de Raadzaal</button>':''}
+      ${m.waiting?`<p>${m.contribution?'Bewaar eerst jullie bijdrage via Menu & muziek.':m.finale?'Eerst moeten alle vijf teams de verwisselde opdrachten uitvoeren.':m.trade?'Geef een ander team een attribuut.':'Vind de vijf voorwerpen om jullie speurwerk in te lijsten.'}</p><button data-act="${m.contribution?'contributions':m.finale?'feast-package':m.trade?'council':'feast'}">Ga verder</button>`:m.finale?starCard(m,team):''}
+      ${m.waiting||m.finale&&!m.repaired?'':m.done.includes(team.id) ? `<strong>Voltooid door jullie team</strong><button class="secondary" data-act="gallery">Bekijk de kerstgalerij</button>${m.reward&&!m.clue?`<article class="story opened"><b>✦ Alleen voor jullie team</b>\n${esc(m.reward)}</article>`:''}` :
         `<button data-act="frame-${m.id}">📷 Foto maken en afronden</button>${errorBox}`}
     </section>`
   }).join('') : '<p class="card">De volgende missie is nog geheim. Houd je post in de gaten!</p>'}`
@@ -102,7 +103,7 @@ export function cleanJPEG(url){
  return prefix+btoa(out+bytes.slice(i))
 }
 
-async function compress(file) {
+export async function compress(file) {
   const img = new Image()
   const url=URL.createObjectURL(file)
   try {

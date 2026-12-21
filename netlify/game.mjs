@@ -1,3 +1,4 @@
+import {activate,adminView,winterState,winterPlay,beforePhoto,afterPhoto} from './winter.mjs'
 import {bells,event,feed,subscribe} from './bells.mjs'
 import {createHash,randomBytes,randomInt,scryptSync,timingSafeEqual} from 'node:crypto'
 export const hash=s=>createHash('sha256').update(s).digest('hex')
@@ -108,7 +109,7 @@ export function play(g,route,d,token,headers,isAdmin){
  const program=()=>missions.slice().sort((a,b)=>a.at-b.at)
  if(route==='state'||route==='pulse'){
   const {code,...self}=me
-  return {notes:g.notes||[],activities:feed(g,uid),pushKey:bell.keys.publicKey,subscribed:bell.devices.some(d=>d.token===token),me:self,questions,teams,letters:mail(false),chat:chat.filter(m=>m.teamId===member),
+  return winterState(g,joined?team:null,online,{notes:g.notes||[],activities:feed(g,uid),pushKey:bell.keys.publicKey,subscribed:bell.devices.some(d=>d.token===token),me:self,questions,teams,letters:mail(false),chat:chat.filter(m=>m.teamId===member),
    players:players.map(p=>{
     const row={id:p.id,alias:p.alias||p.name,online:p.id===uid||online.has(p.id)}
     if(row.online)Object.assign(row,{room:online.get(p.id)||'hal',photo:p.photo,teamId:p.teamId,blunder:p.answers[0]||''})
@@ -116,8 +117,18 @@ export function play(g,route,d,token,headers,isAdmin){
    }),missions:program().filter(m=>m.at<=now).map(({rewards,seal,...m})=>{
     if(member&&m.done.includes(member)&&rewards?.[team.slot-1])m.reward=rewards[team.slot-1]
     return m
-   })}
+   })})
  }
+ if(route==='winter-start'){
+  check(me.admin,403)
+  const progress=()=>JSON.stringify([g.teams,g.players,g.chat,g.notes,g.letters,g.missions.filter(m=>m.id<=6).map(m=>[m.id,m.done,m.frames,m.repaired])])
+  const original=progress()
+  const output=activate(g,now)
+  check(original===progress(),409,'De bestaande voortgang is gewijzigd. Activering afgebroken.')
+  return output
+ }
+ if(['feast','contribution','winter-admin','team-dm','team-gift','team-portrait','admin-gift'].includes(route))
+  return winterPlay(g,joined?team:null,me,route,d)
  if(route==='trace'){
   check(['hal','bibliotheek','kaart'].includes(d.room),400,'Onbekend lichtspoor.')
   me.traces??=[]
@@ -126,7 +137,7 @@ export function play(g,route,d,token,headers,isAdmin){
   const body=str(d.body,400)
   g.notes??=[]
   g.noteSeq=(g.noteSeq||0)+1
-  g.notes.unshift({id:g.noteSeq,author:uid,alias:me.alias||me.name,body,at:now})
+  g.notes.unshift({id:g.noteSeq,author:uid,alias:g.winter?team?.name||"Genootschap":me.alias||me.name,body,at:now})
  }else if(route==='remove-note'){
   const note=g.notes?.find(n=>n.id===d.id)
   check(note&&(me.admin||note.author===uid),403,'Je kunt alleen eigen groeten verwijderen.')
@@ -190,6 +201,7 @@ export function play(g,route,d,token,headers,isAdmin){
   check(team?.slot&&team.confirmed.length===3,403)
   const m=missions.find(m=>m.id===d.id&&m.at<=now&&m.finale)
   check(m,404)
+  beforePhoto(g,team,m)
   if(!m.repaired){
    check(m.seal===d.seal,400,'De zegels passen nog niet. Begin bovenaan en lees met de klok mee.')
    m.repaired=true
@@ -199,6 +211,7 @@ export function play(g,route,d,token,headers,isAdmin){
   check(team?.slot&&team.confirmed.length===3)
   const m=missions.find(m=>m.id===d.id&&m.at<=now)
   check(m,404)
+  beforePhoto(g,team,m)
   check(!m.finale||m.repaired,409,'Herstel eerst samen de Noordster.')
   check(!m.done.includes(member),409,'Een teamgenoot heeft deze missie al ingelijst.')
   const photo=str(d.photo,700000)
@@ -209,6 +222,7 @@ export function play(g,route,d,token,headers,isAdmin){
   m.frames??=[]
   m.frames.push({team:member,caption,at:now})
   m.done.push(member)
+  afterPhoto(g,m)
   event(g,team.name+' heeft een missie voltooid!',m.title+' · Bekijk het schilderij in de kerstgalerij.','photo-'+m.id+'-'+member,{except:uid})
   if(m.compass)event(g,'Een kaartstuk gevonden',team.name+' heeft een deel van het kompas ontcijferd.','book',{except:uid})
   return {mission:m.id,team:member,photo}
@@ -235,7 +249,7 @@ export function play(g,route,d,token,headers,isAdmin){
    bell.events=bell.events.filter(e=>e.id!==d.id)
    return {ok:true}
   }
-  if(route==='admin')return {bellRun:bell.lastRun,devices:bell.devices.length,announcements:bell.events.filter(e=>e.manual).map(({queue,lease,...e})=>e),players:players.map(({id,name,alias,teamId})=>({id,name,alias,teamId})),missions:program(),questions,letters:mail(true),chat}
+  if(route==='admin')return {...adminView(g),bellRun:bell.lastRun,devices:bell.devices.length,announcements:bell.events.filter(e=>e.manual).map(({queue,lease,...e})=>e),players:players.map(({id,name,alias,teamId})=>({id,name,alias,teamId})),missions:program(),questions,letters:mail(true),chat}
   if(route==='add'||route==='reset'){
    const code=randomBytes(8).toString('hex').toUpperCase()
    if(route==='add'){

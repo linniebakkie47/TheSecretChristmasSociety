@@ -25,7 +25,7 @@ async function jpeg(file){
 }
 
 export function frameMission(show,m,team){
- const tip=tips[ideas.findIndex(i=>i.title===m.title)]||'Breng jullie missie in beeld met iets kerstigs. Houd geheime aanwijzingen buiten beeld.'
+ const tip=state.masked?'Maak een kerstige detailfoto. Houd gezichten, namen, cadeau-inhoud en geheime aanwijzingen buiten beeld.':tips[ideas.findIndex(i=>i.title===m.title)]||'Breng jullie missie in beeld met iets kerstigs. Houd geheime aanwijzingen buiten beeld.'
  show('Jullie kerstportret',`<form id="portrait">
  <div class="kicker">${esc(team.name)}</div><h3>${esc(m.title)}</h3><p>${tip}</p>
  <p>Eén foto per team. Alle ingelogde spelers kunnen de foto en titel zien. Vraag toestemming aan iedereen in beeld.</p>
@@ -63,7 +63,7 @@ export function frameMission(show,m,team){
 }
 
 export function gallery(show,state,focus){
- const teams=state.teams.filter(t=>t.confirmed.length===3)
+ const teams=state.teams.filter(t=>t.complete||t.confirmed?.length===3)
  const works=state.missions.flatMap(m=>(m.frames||[]).map(f=>({...f,id:m.id,title:m.title,name:teams.find(t=>t.id===f.team)?.name||'Team'}))).sort((a,b)=>b.at-a.at)
  const wanted=works.findIndex(w=>'photo-'+w.id+'-'+w.team===focus)
  if(wanted>0)works.unshift(...works.splice(wanted,1))

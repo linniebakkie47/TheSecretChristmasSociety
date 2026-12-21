@@ -1,3 +1,4 @@
+import {winterAdmin} from './winter-admin.js'
 import {printStar} from './northstar.js'
 import {ideas} from './mission-ideas.js'
 import {api,post,esc,notify} from './common.js'
@@ -7,7 +8,9 @@ function localTime(at){
  return new Date(at-d.getTimezoneOffset()*60000).toISOString().slice(0,16)
 }
 export async function dashboard(view,s,invite=null,tab='people'){
- const {players,missions,questions,letters,chat,announcements,devices,bellRun}=await api('admin')
+ const admin=await api('admin')
+ const {players,missions,questions,letters,chat,announcements,devices,bellRun}=admin
+ if(admin.teams)s={...s,teams:admin.teams}
  const local=['localhost','127.0.0.1'].includes(location.hostname)
  const teams=s.teams.filter(t=>t.confirmed.length===3)
  const conversations=[...s.teams]
@@ -51,6 +54,7 @@ export async function dashboard(view,s,invite=null,tab='people'){
  <p class="muted">${local?'Lokale testcodes werken alleen op deze computer.':'Deel iedere uitnodiging privé met de juiste speler.'}</p>
  ${players.map(p=>`<hr><div class="row"><strong>${esc(p.name)}<br><small>${esc(p.alias||'Nog geen profiel')}</small></strong>${p.id===s.me.id?'<span>Jij · beheer</span>':`<button class="secondary" data-reset="${p.id}">Nieuwe code</button>`}</div>`).join('')}
  </details>
+ <div id="winterAdmin"></div>
  <details id="teamEditor" ${open('teams')}><summary>Teams maken en indelen</summary>${roster(players,s.teams)}</details>
  <details><summary>Teamvoortgang</summary>
  ${s.teams.map(t=>`<h3>${esc(t.name)}</h3><p>${esc(t.members.map(names).join(' · '))}</p><p>${t.confirmed.length}/3 akkoord · ${released.filter(m=>m.done.includes(t.id)).length}/${released.length} missies voltooid</p>
@@ -88,9 +92,9 @@ export async function dashboard(view,s,invite=null,tab='people'){
  <details ${open('program')}><summary>Missieprogramma</summary>
  <p>Een tijd in het verleden opent de missie meteen voor alle complete teams.</p>
  ${missions.map(m=>`<hr><b>${esc(m.title)}</b><p>${date(m.at)} · ${m.at<=Date.now()?'Vrijgegeven':'Gepland'}</p><button class="secondary" data-edit="${m.id}">Bewerken</button>${m.finale?`<button data-print="${m.id}">Noordster afdrukken</button><p>${m.repaired?'De Noordster straalt.':'Nog te herstellen'}</p>`:''}`).join('')}
- <h3>Zes ideeën voor Operatie Noordpool</h3>
- <p>Open een voorbeeld om het aan te passen. Pas na opslaan staat de missie op het programma. Pas de vijf taken en het eetthema aan in de eerste missie. Verdeel bij de kompasmissie de coördinaten. Sla de finale op en druk daarna de Noordster af. Verstop de drie stukken en bedenk voor elk zoekteam een vindhint. De teams 4 en 5 zorgen voor de montage en de muziek.</p>
- ${ideas.map((m,i)=>`<button class="secondary" data-idea="${i}">${date(m.at)} · ${esc(m.title)}</button>`).join('')}
+ ${admin.winter?'<p>De geheime taken en het startsein voor de kerstboom staan bij Receptenboek en kerstpakketten. De finale wacht op vijf bewijsfoto’s. Druk de Noordster vooraf af en verstop de drie stukken op locatie.</p>':`<h3>Zes ideeën voor Operatie Noordpool</h3>
+ <p>Open een voorbeeld om het aan te passen. Pas na opslaan staat de missie op het programma. Pas de vijf taken en het eetthema aan in de eerste missie. Verdeel bij de kompasmissie de coördinaten. Sla de finale op en druk daarna de Noordster af. Verstop de drie stukken en bedenk voor elk zoekteam een vindhint. De teams 4 en 5 zorgen voor de montage en de muziek.</p>`}
+ ${(admin.winter?[]:ideas).map((m,i)=>`<button class="secondary" data-idea="${i}">${date(m.at)} · ${esc(m.title)}</button>`).join('')}
  ${editor('mission')}</details>`
  function run(el,fn){return async e=>{
   e.preventDefault();if(el.disabled)return;el.disabled=true
@@ -117,6 +121,12 @@ export async function dashboard(view,s,invite=null,tab='people'){
   await dashboard(view,s,null,'bell')
  }))
  const add=q('#add')
+ winterAdmin(q('#winterAdmin'),admin,async()=>{
+  await dashboard(view,s,null,'winter')
+  const box=q('#winterAdmin')
+  if(box.querySelector('details'))box.querySelector('details').open=true
+  box.scrollIntoView({block:'start'})
+ })
  bindRoster(q('#roster'),players,s.teams,run,async()=>{
   const updated=await api('state')
   await dashboard(view,updated,null,'teams')

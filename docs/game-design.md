@@ -32,9 +32,11 @@ Na inloggen zonder opgeslagen schuilnaam verschijnt eerst Mijn dossier. Alleen n
 
 ## Operatie Noordpool · van alibi tot feesttafel
 
-De vijf trio’s krijgen bij voltooiing van hun team een vast nummer. Beheer kan vóór de teamvorming al per nummer één taak klaarzetten en die later aan de groepsnaam koppelen door de tekst te wijzigen. Het eerste alibi ontsluit de taak. Vul het gekozen eetthema bij de taken in. Elk trio kiest zelf zijn gerecht. Spreek het menu en dieetwensen af vóór het inkopen.
+De bestaande teams en hun behaalde missies blijven behouden. Elk compleet trio heeft een gezamenlijk receptenboek. Vijf voorwerpen herstellen de lege bladzijden. Verzamel de sleutel bij de boekruggen, volg Kruimels spoor in drie kamers, ontgrendel de cijferlade, wissel linten uit en maak in de Raadzaal samen een spreuk af. Voor de twee uitwisselingen zijn er noodraadsels wanneer andere teams niet bereikbaar zijn.
 
-Alle vijf teams maken een klein hoofdgerecht voor vijftien proefporties. Extra taken zijn ontvangst, drankjes, menukaart, decoratie met lichtjes en tafel, en muziek. De teams delen hun rollen en kaartstukken via de familiegroep. Houd de bevestigde route achter de hand als een team niet reageert.
+De geheime feesttaak verschijnt zodra het team het boek herstelt, of uiterlijk 21 december 2026 om 12.00 uur Nederlandse tijd. Een nog onvolledig boek blijft daarna speelbaar. Teams houden zelf hun gezamenlijke checklist bij. Alle teams koken één klein hoofdgerecht voor vijftien proefporties van twee à drie happen. De aanvullende taken zijn ontvangst met borrelhapjes, welkomstdrank, menukaarten en proeverij, aankleding en tafel, muziek met dessert.
+
+Elk team koopt samen één grappig cadeau bij zijn taak, ontwerpt de gebruiksaanwijzing voor drie personen en pakt alle attributen in. Op ieder pakket staat alleen de eigen teamnaam. Op locatie gaat alles onder de boom behalve eten en gekoelde producten. Teams delen een afleverfoto, pakken bij de verwisseling de aangewezen pakketten en voeren elkaars instructies uit. De bewijsfoto geeft toestemming om het aparte cadeautje uit te pakken. Als alle vijf teams klaar zijn, volgt het herstel van de Noordster.
 
 ## Eén Noordster voor de hele familie
 
@@ -51,3 +53,5 @@ Eén teamlid kiest per vrijgegeven missie een foto. Het team controleert de voor
 Via Menu → Beheer → Teams maken en indelen kan de beheerder ook offline spelers direct indelen. Spelers die elkaar uitnodigen blijven zelf bevestigen. Er zijn maximaal vijf teams met elk drie plekken, inclusief openstaande uitnodigingen. Een ruil tussen twee volle teams wordt in één keer opgeslagen. Kies Geen team om een speler vrij te maken.
 
 Een bestaande teamkamer behoudt de berichten, missievoortgang, foto's en toegewezen beloningen bij een wissel. Nieuwe leden kunnen de eerdere berichten lezen. Een team dat tijdelijk minder dan drie bevestigde spelers heeft, kan weer teammissies afronden zodra het compleet is. Persoonlijke lichtsporen blijven bij de speler.
+
+Het receptenboek opent bij activering. De reisbrief van 25 december verraadt de locatie niet. Op 26 december om 08.00 uur Nederlandse tijd verschijnt per teamslot één rebus in het missieboek. De teams wisselen de vijf oplossingen uit via de Raadzaal. Om 10.00 uur bevestigt de slotbrief de bestemming voor vertrek om 11.00 uur. Elke voltooiing vereist een foto in de gedeelde kerstgalerij.

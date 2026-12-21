@@ -26,7 +26,7 @@ async function follow(){
  if(!world||!destination||document.querySelector('dialog[open]'))return
  const target=destination
  destination=null
- if(/^(board|book|people|chat|mail-\d+|photo-\d+-\d+)$/.test(target))world.open(target)
+ if(/^(board|book|people|chat|council|feast|feast-role|feast-package|mail-\d+|photo-\d+-\d+)$/.test(target))world.open(target)
 }
 navigator.serviceWorker?.addEventListener('message',async e=>{
  if(!e.data?.action)return
@@ -57,7 +57,7 @@ function login(){
  clearWorld()
  onboarding=false;manage=false;previous=''
  root.innerHTML=`<header class="hero"><img src="images/collectie/noordster.png" alt=""><h1>The Secret<br>Christmas Society</h1><div class="kicker">✦ &nbsp; Operatie Noordpool &nbsp; ✦</div></header>
- <form class="card login"><h2>Jouw uitnodiging</h2><p>Vijftien spelers, vijf teams. Met welke twee teamleden ga jij de Noordster herstellen?</p><label>Persoonlijke code<input required maxlength="100" name="code" autocomplete="one-time-code" spellcheck="false" autocapitalize="none" placeholder="Jouw code"></label><p class="error" role="alert"></p><button>Inloggen</button></form><section class="card">${installHelp()}</section>`
+ <form class="card login"><h2>Jouw uitnodiging</h2><p>Vijftien spelers, vijf teams. Herstellen jullie samen de Noordster voordat het feest begint?</p><label>Persoonlijke code<input required maxlength="100" name="code" autocomplete="one-time-code" spellcheck="false" autocapitalize="none" placeholder="Jouw code"></label><p class="error" role="alert"></p><button>Inloggen</button></form><section class="card">${installHelp()}</section>`
  bindInstall()
  root.querySelector('form').onsubmit=async e=>{
   e.preventDefault();const f=e.currentTarget,b=f.querySelector('button');b.disabled=true
