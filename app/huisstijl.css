@@ -1,0 +1,21 @@
+:root {
+  --smaragd:#102820;
+  --bordeaux:#651f32;
+  --goud:#c5a368;
+  --champagne:#ede3cb;
+  --inkt:#171a19;
+  --papier:#fff9ed;
+  --titel:Georgia,"Times New Roman",serif;
+  --tekst:system-ui,sans-serif;
+  --ruimte:clamp(16px,4vw,48px);
+  --kader:4px double var(--goud);
+}
+body{margin:0;background:var(--smaragd);color:var(--champagne);font:1.125rem/1.5 var(--tekst)}
+h1,h2,h3{font:normal 1.5rem/1.15 var(--titel);color:var(--champagne);text-wrap:balance}
+h1{font-size:clamp(2rem,6vw,4rem)}
+h2{font-size:clamp(1.6rem,4vw,2.4rem)}
+a{color:inherit;text-underline-offset:.2em}
+.scs-actie{display:inline-block;background:var(--bordeaux);color:var(--papier);padding:12px 22px;min-height:44px;border:var(--kader);border-radius:8px;font:1.25rem var(--titel);text-decoration:none}
+.scs-brief{background:var(--papier);color:var(--inkt);padding:var(--ruimte);border:var(--kader)}
+.scs-brief :is(h1,h2,h3){color:var(--bordeaux)}
+:focus-visible{outline:3px solid var(--papier);outline-offset:3px;box-shadow:0 0 0 7px var(--inkt)}

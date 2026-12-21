@@ -1,0 +1,32 @@
+.feastCard{background:linear-gradient(#0b231bdf,#0b231b),url(images/collectie/proviand.png) center/cover;text-align:center;border:var(--kader)}
+.feastCard h3{margin-top:10px}
+.feastSeals{display:flex;justify-content:center;gap:4px;margin:12px auto 18px;max-width:330px}
+.feastSeals span{flex:1;aspect-ratio:1;display:grid;place-items:center;font-size:clamp(16px,5vw,25px);background:#040c09;border-radius:50%;border:1px dashed #b39464;filter:grayscale(1);opacity:.66}
+.feastSeals .won{filter:none;opacity:1;border:var(--kader);box-shadow:0 0 14px #f7c66555;background:radial-gradient(#956125,#42162a)}
+#inside .feastPanel .story{white-space:pre-line;background-size:cover;padding:1.2rem;border:var(--kader);font-size:1.15rem}
+#inside .feastPanel ol.story{padding-left:2.5rem}
+.feastCheck{display:flex;align-items:center;gap:.7em;min-height:48px;color:var(--champagne);border-bottom:1px solid #c5a36855}
+.feastCheck:has(:checked){color:#ffe49e}
+.feastCheck input{margin:0;accent-color:var(--bordeaux)}
+.feastDrawer{background:linear-gradient(110deg,#301810,#5c3018,#301810);border:var(--kader);border-radius:8px;padding:12px 0;font:clamp(1.1rem,6vw,1.8rem)/1.8 var(--titel);text-align:center;word-spacing:.2em}
+@media(prefers-reduced-motion:no-preference){
+ .feastSeals .won{animation:markSeal .4s ease-out}
+}
+@keyframes markSeal{from{transform:scale(1.25) rotate(-12deg);opacity:.5}}
+.starJoin{position:relative;width:min(42vw,165px);aspect-ratio:1;margin:24px auto;filter:drop-shadow(0 0 14px gold)}
+.starJoin i{position:absolute;inset:0;background:url(images/collectie/noordster.png) center/contain no-repeat;clip-path:polygon(0 0,100% 0,100% 32%,50% 50%,0 32%);--dx:0;--dy:-30%}
+.starJoin i:nth-child(2){clip-path:polygon(0 32%,50% 50%,50% 100%,0 100%);--dx:-26%;--dy:24%}
+.starJoin i:last-child{clip-path:polygon(100% 32%,50% 50%,50% 100%,100% 100%);--dx:26%;--dy:24%}
+@media(prefers-reduced-motion:no-preference){
+ .starJoin i{animation:uniteStar 1.8s ease-in-out both}
+ @keyframes uniteStar{from{transform:translate(var(--dx),var(--dy)) rotate(-12deg);opacity:.2}70%{transform:none;filter:brightness(1.9)}to{filter:none}}
+}
+.cookbook .folio,.councilSeal{margin:18px 0;padding:16px;border:4px double #b99151;border-radius:6px;overflow-wrap:anywhere}
+#inside .cookbook .folio{background:linear-gradient(115deg,#cfad70,#fff0cb 28%,#f0d7a1);box-shadow:inset 0 0 18px #7742194d;color:#402414}
+#inside .folio :is(p,h4,summary,small){color:#402414;white-space:pre-line}
+#inside .folio summary,.councilSeal summary{cursor:pointer;font:1.28rem Georgia;padding:8px 0;line-height:1.4}
+.folio small{display:block;font:small-caps .85rem Georgia;letter-spacing:.08em;margin-bottom:6px}
+.councilSeal{text-align:center;background:radial-gradient(ellipse at top,#165344,#061d19 80%);box-shadow:inset 0 0 24px #0009}
+#inside .councilSeal :is(h3,small,summary){color:#ffe0a2}
+.waxStar{display:grid;place-items:center;margin:0 auto 15px;width:68px;height:68px;border:5px double #c06649;border-radius:50% 46% 52% 47%;background:radial-gradient(at 38% 30%,#bb372b,#620b12 70%);font:40px Georgia;color:#ffce80;box-shadow:0 6px 12px #0008,inset 0 0 7px #490509}
+.councilSeal:has(details[open]) .waxStar{transform:rotate(24deg);box-shadow:0 0 28px #f3bb5a88}

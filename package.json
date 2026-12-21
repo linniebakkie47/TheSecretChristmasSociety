@@ -1,0 +1,1 @@
+{"name":"scs-netlify","private":true,"type":"module","dependencies":{"@netlify/database":"^2.0.6","web-push":"^4.0.0"}}

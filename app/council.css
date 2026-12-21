@@ -1,0 +1,38 @@
+.councilPortrait{display:inline-grid;width:var(--crestSize,64px);max-width:100%;aspect-ratio:1;border:3px double #ffda92;border-radius:50%;overflow:hidden;background:#1f4336;box-shadow:0 2px 6px #0009;vertical-align:middle}
+.councilPortrait :is(svg,img){width:100%;height:100%;object-fit:cover}
+#council .delegate{display:grid;grid-template-columns:min(24%,78px) 1fr;gap:8px 14px;align-items:center;text-align:left;background:linear-gradient(110deg,#3b211ccc,#102820dd),url(images/collectie/fluweel.png) center/cover;padding:12px;border:var(--kader);border-radius:16px;margin-bottom:12px;color:var(--papier);--crestSize:78px}
+#council .delegate strong{font:1.26rem var(--titel);color:#ffe1a0}
+#council .delegate :is(small,em){display:block;font:0.91rem/1.45 var(--tekst)}
+#council .delegate em{font-style:italic;color:#f4d0b1}
+#council .present{color:#acf4bc}
+#council .delegateStatus{grid-column:1/-1;text-align:center;padding-top:6px;border-top:1px solid #caac694d}
+#council button.delegate:hover{border-color:#ffeaaf}
+#council .crestPreview{display:flex;justify-content:center;--crestSize:116px;margin-bottom:12px}
+#council .crestChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(52px,1fr));gap:5px}
+#council .crestChoices button{border:2px solid transparent;background:none;padding:2px;margin:0;box-shadow:none;--crestSize:100%}
+#council .crestChoices button[aria-pressed=true]{border-color:#ffde9a;background:var(--bordeaux)}
+#council .whispers{max-height:34dvh;overflow-y:auto;overscroll-behavior:contain}
+#council .whispers article{border-radius:2px 14px 14px;padding:8px 12px;margin:8px 8% 8px 0;background:#f8eaca;color:#302013}
+#council .whispers .ours{border-radius:14px 2px 14px 14px;margin:8px 0 8px 8%;background:var(--bordeaux);color:var(--papier)}
+#council .whispers small{display:block;color:inherit;font-size:.81rem}
+#council .whispers p{white-space:pre-wrap;margin:0}
+#council [role=alert]{color:#ffcbab}
+#council .parcelReveal{margin:12px auto;text-align:center;padding:12px}
+#council .parcelReveal>div{color:#8e5322;font:2rem Georgia}
+@media(prefers-reduced-motion:no-preference){
+ #council .parcelSeal{animation:sealGlow 1.4s ease-in-out infinite alternate}
+ #council .parcelReveal{animation:openGift .6s ease-out}
+}
+@keyframes sealGlow{to{box-shadow:0 0 16px #f4ba52}}
+@keyframes openGift{from{transform:translateY(12px) scale(.8);opacity:0}}
+.conclave canvas{filter:brightness(.7) saturate(.85) hue-rotate(-12deg)}
+.conclave .walker,.conclave .toss{display:none!important}
+.hot.envoy{width:clamp(65px,12vh,106px);aspect-ratio:100/146;filter:drop-shadow(0 3px 9px #130800);z-index:2}
+.envoy .cloak{width:100%;height:100%;position:absolute;inset:0}
+.envoy .councilPortrait{position:absolute;top:3%;width:57%;background:#10241c;box-shadow:0 0 14px #ffe2a872}
+.hot.envoy b{top:96%;font:600 .82rem Georgia;max-width:123px;white-space:normal;text-align:center;border-radius:6px;color:#ffe0a2}
+.envoy small{display:block;color:#ddd;margin-top:3px;font:11px system-ui}
+.envoy .present{color:#acf4bc}
+.envoy:hover .councilPortrait,.envoy:focus-visible .councilPortrait{box-shadow:0 0 25px gold}
+.hot.relic .spark{background:radial-gradient(#ffe19755,#63370988);font-size:27px}
+@media(prefers-reduced-motion:no-preference){.hot.relic .spark{animation:relicGlow 2s ease-in-out infinite alternate}@keyframes relicGlow{to{transform:translateY(-5px);box-shadow:0 0 18px #ffcd69,0 0 34px #ffd37688}}}

@@ -1,0 +1,16 @@
+const feast='Bedenk een klein hoofdgerecht om te delen. Pak het recept en de ingrediënten in voor het andere team. '
+const roles=[
+ 'The Secret Welcome · Regel borrelhapjes voor 15 personen. Verzin een welkomstproost van precies vijftien seconden. Neem een grappig attribuut mee om iedereen in feeststemming te brengen.',
+ 'The Underground Bar · Bedenk een feestelijke alcoholvrije welkomstdrank voor 15 en regel de ingrediënten.',
+ 'The Secret Feast · Geef elk gerecht een plek op een feestelijke menukaart. Neem de kaart mee en presenteer de vijf creaties als een bloedserieuze sterrenchef.',
+ 'The Golden Table · Versier de ruimte met kerstlichtjes en groen. Neem naamkaartjes, servetten en plakband mee. Maak op tafel een ereplek voor de herstelde Noordster.',
+ 'The Grand Finale · Bedenk een dessert voor 15 personen. Verzamel drie nummers per team, maak de gezamenlijke playlist, regel een speaker en kies het slotnummer.'
+].map((role,i)=>i===2||i===3?role.replace(' · ',' · '+feast):role)
+export const ideas=[
+ ['Het alibi van de kerstman','De kerstman stond bij de gebroken Noordster met poedersuiker op zijn baard. Hij beweert dat hij een feestmaal voorbereidde. Eén van jullie noemt een plek, één een voorwerp en één een getuige. Schrijf samen een volstrekt ongeloofwaardig alibi in de teamkamer. Rond af om jullie geheime taak voor het feest te ontdekken.',roles],
+ ['De menukaart met geheugenverlies','Gebruik alleen jullie eigen geheime opdracht uit het receptenboek. Nog verzegeld? Zoek de vijf voorwerpen in de kamers. Geef jullie bijdrage een schuilnaam. Stuur de naam zonder klinkers via de Raadzaal naar een ander team en laat hen raden. Vul schuilnaam, ingrediënten en allergenen in bij Menu & muziek. Fotografeer één mysterieus ingrediënt voor de kerstgalerij.'],
+ ['Radio Rendier','Ieder kiest één nummer. Eentje om binnen te komen, eentje om vals mee te zingen en eentje waarop zelfs de kerstboom danst. Stuur de drie titels met artiest naar het team van The Grand Finale via jullie familiegroep. Dat team maakt één playlist van 15 nummers en deelt de link.'],
+ ['De zaak van de lege tafel','Zet thuis jullie bijdrage of een voorwerp dat erbij hoort op tafel. Hang een mysterieuze detailfoto in de kerstgalerij. Laat de andere teams in de familiegroep raden wat ze zien. Controleer met The Golden Table wat er nog ontbreekt voor 15 plekken. Spreek in je team af wie het inpakt, vervoert en klaarzet.'],
+ ['Vijf teams, één kompas','Los dit raadsel op. Ik heb een naald, maar ik naai niet. Ik wijs naar het noorden, maar ik vertrek nooit. Zet het antwoord in de teamkamer en rond af voor jullie kaartstuk. Deel het in de familiegroep. Leg A tot en met E achter elkaar, zoek de coördinaten op de kaart en stuur jullie gok privé naar de spelleider. Wacht op bevestiging vóór vertrek.'],
+ ['De Noordster moet weer stralen','Vertrek om 11.00 uur met de bevestigde route en jullie feestbijdrage. Wacht op locatie op het startsein. De Noordster is in drie stukken gebroken. Breng de stukken samen op tafel en herstel haar voordat het feest begint. Elk team heeft een rol.']
+].map(([title,body,rewards],i)=>({title,body,rewards,compass:i===4,finale:i===5,at:Date.parse('2026-12-'+(21+i)+'T'+['18:00','10:00','16:00','11:00','10:00','09:00'][i]+':00+01:00')}))
