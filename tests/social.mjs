@@ -5,7 +5,7 @@ import {feed} from '../netlify/bells.mjs'
 const teams=Array.from({length:5},(_,i)=>({id:11+i,slot:i+1,name:'Team '+i,confirmed:[3*i+1,3*i+2,3*i+3]}))
 const original=structuredClone(teams)
 const [a,b,c]=teams
-const game={teams,missions:[{done:[11]}]}
+const game={teams,missions:[{at:0,done:[11]}]}
 const view=t=>socialView(game,t,new Map([[1,'hal']]))
 const send=(t,route,d,uid=t.confirmed[0],admin=false)=>socialPlay(game,t,uid,route,d,admin)
 assert.equal(view(a).teams[0].done,1)
@@ -47,5 +47,5 @@ send(a,'team-portrait',{portrait:14,motto:'Samen!'})
 assert.equal(view(c).teams[0].motto,'Samen!')
 assert.equal(view(c).teams[0].portrait,14)
 assert.deepEqual(game.teams,original)
-assert.deepEqual(game.missions,[{done:[11]}])
+assert.deepEqual(game.missions,[{at:0,done:[11]}])
 console.log('Raadzaal · teamprivacy, geschenken, spreuken, portretten en bestaande voortgang gecontroleerd')

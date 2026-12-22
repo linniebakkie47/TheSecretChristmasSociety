@@ -39,9 +39,22 @@ export const items={
 }
 const count=(t,k)=>t.items?.[k]||0
 const stock=t=>Object.keys(items).filter(k=>count(t,k)>0).map(k=>items[k]+' × '+count(t,k)).join(' · ')||'Nog geen attributen'
+const progressText=(done,total)=>total?done+' van '+total+' missies voltooid':'Nog geen missies vrijgegeven'
+const bar=(done,total)=>'<span class="meterBar" aria-hidden="true"><span style="width:'+(total?Math.min(100,100*done/total):0)+'%"></span></span>'
+function teamMeter(t){
+ const done=t.done||0,total=t.total||0
+ return '<span class="northMeter" role="img" aria-label="Noordpoolmeter · '+progressText(done,total)+'">'+bar(done,total)+'<span class="meterCount">'+(total?done+'/'+total:'Nog geen missies')+'</span></span>'
+}
+function groupMeter(s){
+ const teams=s.social?.teams||[]
+ const done=teams.reduce((n,t)=>n+(t.done||0),0),total=teams.reduce((n,t)=>n+(t.total||0),0)
+ const role=total?'role="progressbar" aria-valuemin="0" aria-valuemax="'+total+'" aria-valuenow="'+done+'" aria-valuetext="'+progressText(done,total)+'" aria-label="Noordpoolmeter van alle teams samen"':
+  'role="img" aria-label="Noordpoolmeter van alle teams samen · '+progressText(0,0)+'"'
+ return '<div class="northMeter groupMeter" '+role+'><span class="meterCount">Noordpoolmeter · '+(total?'Samen '+done+'/'+total:'Nog geen missies')+'</span>'+bar(done,total)+'</div>'
+}
 function banner(t){
- return `${portrait(t)}<span><strong>${esc(t.name)}</strong>
- <small class="${t.online?'present':''}">${t.online?'● Aanwezig':'○ Afwezig'} · ${t.done||0} ${t.done===1?'missie':'missies'} voltooid</small>
+ return `<span class="crestMeter">${portrait(t)}${teamMeter(t)}</span><span><strong>${esc(t.name)}</strong>
+ <small class="${t.online?'present':''}">${t.online?'● Aanwezig':'○ Afwezig'}</small>
  ${t.motto?'<em>“'+esc(t.motto)+'”</em>':''}</span>`
 }
 const own=s=>s.social?.teams.find(t=>t.id===s.me.teamId)
@@ -66,11 +79,12 @@ export function council(show,s,action,open,mode){
  if(mode==='portrait')return edit(section,me,back,open)
  const root=section('De Raadzaal',`
  <p>Kies een team voor een privégesprek of stuur een kerstcadeautje. Jullie schrijven namens het team. Houd jullie namen geheim.</p>
+ <div class="allTeams"></div>
  <div class="deliveries"></div>
  <div class="delegates"></div>
  <button class="secondary" data-act="portrait">Wijzig jullie teamportret</button>
  ${action('feast','Het receptenboek')}${action('team','Naar onze teamkamer')}`)
- let latest=s,prev='',lastGift=''
+ let latest=s,prev='',prevMeter='',lastGift=''
  const parcels=root.querySelector('.deliveries')
  const parcelKey='raadzaal-cadeau-'+s.me.id+'-'+me.id
  let seen=0
@@ -95,6 +109,8 @@ export function council(show,s,action,open,mode){
   latest=state
   const newest=state.social.messages.filter(m=>m.item&&m.to===me.id).at(-1)
   if(newest&&newest.at!==lastGift){lastGift=newest.at;unpack()}
+  const together=groupMeter(state)
+  if(prevMeter!==together)root.querySelector('.allTeams').innerHTML=prevMeter=together
   const html=state.social.teams.map(t=>{
    const self=t.id===me.id
    const last=state.social.messages.filter(m=>m.from===t.id||m.to===t.id).at(-1)
@@ -235,10 +251,10 @@ function edit(section,team,back,open){
 }
 
 export function delegates(s){
- return (s.social?.teams||[]).map((t,i)=>{
+ return groupMeter(s)+(s.social?.teams||[]).map((t,i)=>{
   const coat=['#802037','#10544a','#413971','#834e1e','#264f78'][i]
   const hasMail=s.social.messages.some(m=>m.from===t.id&&m.to===s.me.teamId)
-  return `<button class="hot envoy" data-u="${.01+i*.12}" data-v=".54" data-act="meet-${t.id}" aria-label="${esc(t.name)} · ${t.online?'Online':'Offline'}">
+  return `<button class="hot envoy" data-u="${.01+i*.12}" data-v=".54" data-act="meet-${t.id}" aria-label="${esc(t.name)} · ${t.online?'Online':'Offline'} · Noordpoolmeter ${progressText(t.done||0,t.total||0)}">
   <svg class="cloak" viewBox="0 0 100 146" aria-hidden="true">
    <ellipse cx="50" cy="139" rx="49" ry="6" fill="#100905" opacity=".7"/>
    <path d="M22 135v-15h20v18H15q0-5 7-6M78 135v-15H58v18h27q0-5-7-6" fill="#211614" stroke="#be8e46"/>
@@ -247,6 +263,6 @@ export function delegates(s){
    <path d="M16 53Q50 82 84 53" stroke="#f6e1ba" stroke-width="8" fill="none"/>
    <path d="M50 68V130M4 121Q50 137 96 121" fill="none" stroke="#f6bd60" stroke-width="2"/>
    <path d="M50 60l7 10-7 11-7-11Z" fill="#ffdb7e"/>
-  </svg>${portrait(t)}<b>${esc(t.name)}<small class="${t.online?'present':''}">${t.online?'● Online':'○ Offline'}${t.id===s.me.teamId?' · Jullie':hasMail?' · ✉':''}</small></b></button>`
+  </svg>${portrait(t)}<b>${esc(t.name)}<small class="${t.online?'present':''}">${t.online?'● Online':'○ Offline'}${t.id===s.me.teamId?' · Jullie':hasMail?' · ✉':''}</small>${teamMeter(t)}</b></button>`
  }).join('')
 }

@@ -1,6 +1,7 @@
 import {randomInt} from 'node:crypto'
 import {event} from './bells.mjs'
 import {roles} from './roles.mjs'
+import {isPackingList} from './meter.mjs'
 import {store,validPhrase,socialView,socialAdmin,socialPlay} from './social.mjs'
 import {contributionView,saveContribution} from './contribution.mjs'
 
@@ -156,7 +157,7 @@ export function winterState(g,team,online,s){
  }
  return s
 }
-const isReminder=m=>m.id===4&&m.title==='Paklijst · herinnering voor missie 3'&&!m.done.length
+const isReminder=m=>isPackingList(m)&&!m.done.length
 export function beforePhoto(g,t,m){
  if(!g.winter)return
  check(!isReminder(m),'Gebruik de thuisfoto van Het verdwenen receptenboek.')

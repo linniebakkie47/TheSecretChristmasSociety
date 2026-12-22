@@ -1,4 +1,5 @@
 import {event} from './bells.mjs'
+import {meter} from './meter.mjs'
 
 const halves=[
  ['Wanneer de laatste sneeuwvlok valt…','wordt de stilste kerstbel wakker'],
@@ -46,13 +47,14 @@ export function socialView(g,team,online){
  const i=list.findIndex(t=>t.id===team?.id)
  const mine=i>=0?list[i]:null
  const partner=mine&&list.length>1?list[(i+1)%list.length]:null
+ const progress=mine?meter(g):null
  const requester=partner?list[(i+list.length-1)%list.length]:null
  return {
   teams:list.map(t=>{
    const {portrait,photo,motto,items}=store(g,t.id)
    return {id:t.id,name:t.name,portrait,photo,motto,items,
     online:t.confirmed.some(uid=>online.has(uid)),
-    done:g.missions.filter(m=>m.done.includes(t.id)).length,
+    ...(progress?{done:progress.done(t.id),total:progress.total}:{}),
     ...(t===mine?{phrase:halves[index(t)][0]}:{})}
   }),
   messages:mine?socialAdmin(g).messages.filter(m=>m.from===mine.id||m.to===mine.id):[],
