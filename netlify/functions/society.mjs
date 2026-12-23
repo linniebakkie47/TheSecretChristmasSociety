@@ -45,7 +45,7 @@ export default async function handler(req){
    if(saved.rowCount!==1)throw Error('Archive unavailable')
    output.archived=saved.rows[0].created_at
   }
-  if(route==='done'){
+  if(route==='done'||route==='gallery-add'&&!output.duplicate){
    await client.query('INSERT INTO society_paintings(mission,team,photo) VALUES($1,$2,$3)',[output.mission,output.team,output.photo])
    delete output.photo
   }
