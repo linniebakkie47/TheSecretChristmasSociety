@@ -1,3 +1,4 @@
+import {arcadeView,saveArcade,galleryView,addGallery,galleryPainting} from './bonus.mjs'
 import {activate,adminView,winterState,winterPlay,beforePhoto,afterPhoto} from './winter.mjs'
 import {bells,event,feed,subscribe} from './bells.mjs'
 import {createHash,randomBytes,randomInt,scryptSync,timingSafeEqual} from 'node:crypto'
@@ -109,7 +110,7 @@ export function play(g,route,d,token,headers,isAdmin){
  const program=()=>missions.slice().sort((a,b)=>a.at-b.at)
  if(route==='state'||route==='pulse'){
   const {code,...self}=me
-  return winterState(g,joined?team:null,online,{notes:g.notes||[],activities:feed(g,uid),pushKey:bell.keys.publicKey,subscribed:bell.devices.some(d=>d.token===token),me:self,questions,teams,letters:mail(false),chat:chat.filter(m=>m.teamId===member),
+  return winterState(g,joined?team:null,online,{arcade:arcadeView(g,uid),freeGallery:galleryView(g,uid),notes:g.notes||[],activities:feed(g,uid),pushKey:bell.keys.publicKey,subscribed:bell.devices.some(d=>d.token===token),me:self,questions,teams,letters:mail(false),chat:chat.filter(m=>m.teamId===member),
    players:players.map(p=>{
     const row={id:p.id,alias:p.alias||p.name,online:p.id===uid||online.has(p.id)}
     if(row.online)Object.assign(row,{room:online.get(p.id)||'hal',photo:p.photo,teamId:p.teamId,blunder:p.answers[0]||''})
@@ -119,6 +120,8 @@ export function play(g,route,d,token,headers,isAdmin){
     return m
    })})
  }
+ if(route==='arcade-score')return saveArcade(g,uid,d)
+ if(route==='gallery-add')return addGallery(g,me,joined?team:null,d,now)
  if(route==='winter-start'){
   check(me.admin,403)
   const progress=()=>JSON.stringify([g.teams,g.players,g.chat,g.notes,g.letters,g.missions.filter(m=>m.id<=6).map(m=>[m.id,m.done,m.frames,m.repaired])])
@@ -194,6 +197,7 @@ export function play(g,route,d,token,headers,isAdmin){
    for(const key of ['members','confirmed'])team[key]=team[key].filter(id=>id!==uid)
   }
  }else if(route==='painting'){
+  if(Number.isInteger(d.id)&&d.id<0)return galleryPainting(g,d)
   const m=missions.find(m=>m.id===d.id&&m.at<=now)
   check(m?.frames?.some(f=>f.team===d.team),404)
   return {mission:m.id,team:d.team}
