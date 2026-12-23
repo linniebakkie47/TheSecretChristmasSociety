@@ -19,3 +19,8 @@
 .vacant{padding:42px 18px;border:5px double #cca560;background:#110d09aa;color:#ffe7b7}
 #portrait input[type=file]{padding:12px 4px;font-size:.88rem}
 #portrait input::file-selector-button{padding:12px;border:0;border-radius:8px;background:#74303b;color:#ffebbe}
+
+.salonWall .addGalleryPhoto{display:block;width:min(100%,360px);margin:12px auto 18px;font-size:1.04rem;background:linear-gradient(100deg,#ffe4a6,#c69751);color:#28180f;border:1px solid #edcd86;min-height:48px}
+#freePortrait .portraitPreview{background:linear-gradient(90deg,#250e12b8,transparent 36% 64%,#250e12b8),url(images/collectie/fluweel.png) center/cover;text-align:center;padding:22px 14px}
+#freePortrait input[type=file]{padding:12px 4px;font-size:.88rem}
+#freePortrait input::file-selector-button{padding:12px;border:0;border-radius:8px;background:#74303b;color:#ffebbe}
