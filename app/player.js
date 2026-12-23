@@ -1,4 +1,5 @@
 import {starCard} from './northstar.js'
+import {renderMissionBody} from './mission-text.js'
 import {post, refresh, esc, notify} from './common.js'
 
 function avatar(p) {
@@ -77,7 +78,7 @@ function missions(list, team) {
     const time = new Date(m.at).toLocaleString('nl-NL', {dateStyle:'long', timeStyle:'short'})
     return `<section class="card">
       <p class="muted">${time}</p><h3>${esc(m.title)}</h3>
-      <p>${esc(m.body).replaceAll('\n','<br>')}</p>
+      <p>${renderMissionBody(m.body)}</p>
       ${m.clue?'<article class="story opened">'+esc(m.clue)+'</article><button data-act="council">Wissel kaartjes uit in de Raadzaal</button>':''}
       ${m.waiting?`<p>${m.contribution?'Bewaar eerst jullie bijdrage via Menu & muziek.':m.finale?'Eerst moeten alle vijf teams de verwisselde opdrachten uitvoeren.':m.trade?'Geef een ander team een attribuut.':'Vind de vijf voorwerpen om jullie speurwerk in te lijsten.'}</p><button data-act="${m.contribution?'contributions':m.finale?'feast-package':m.trade?'council':'feast'}">Ga verder</button>`:m.finale?starCard(m,team):''}
       ${m.waiting||m.finale&&!m.repaired?'':m.done.includes(team.id) ? `<strong>Voltooid door jullie team</strong><button class="secondary" data-act="gallery">Bekijk de kerstgalerij</button>${m.reward&&!m.clue?`<article class="story opened"><b>✦ Alleen voor jullie team</b>\n${esc(m.reward)}</article>`:''}` :
