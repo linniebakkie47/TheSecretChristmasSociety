@@ -1,0 +1,60 @@
+#sheet:has(.scs-arcade){width:min(96vw,730px)}
+.scs-arcade{max-width:680px;margin:auto;color:var(--champagne);font-size:1rem}
+.scs-arcade h3{margin:0 0 .4rem;color:#ffe1a0;font-size:clamp(1.45rem,6vw,2rem)}
+.scs-arcade h4{font:normal 1.22rem/1.2 var(--titel);color:#ffe7b0;margin:.15rem 0 .4rem}
+.scs-arcade p{line-height:1.45;margin:.4rem 0}
+.arcade-hero{position:relative;display:flex;align-items:center;gap:14px;border:3px double #b89758;padding:14px;border-radius:12px;background:radial-gradient(ellipse at 12% 0%,#aa854d45,transparent 65%),linear-gradient(145deg,#2c4d39,#0b201c);margin:0 0 14px}
+.arcade-hero>span{display:grid;place-items:center;flex:none;width:clamp(44px,14vw,75px);aspect-ratio:1;border:1px solid #d5b778;border-radius:50%;font-size:clamp(1.7rem,8vw,2.7rem);background:#163227;box-shadow:0 0 22px #fac36135}
+.arcade-hero .kicker{text-align:left}
+.small-hero{margin:10px 0}
+.arcade-progress{padding:10px;border:1px solid #c5a36877;border-radius:10px;background:#102820;text-align:center;margin:10px 0 15px}
+.arcade-progress strong{display:block;color:#ffdd97;font:1rem var(--tekst)}
+.arcade-progress progress{width:min(98%,320px);height:12px;accent-color:#d6bd77;display:block;margin:8px auto}
+.arcade-progress small{font-size:.85rem}
+.arcade-games{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}
+.arcade-game{display:grid;grid-template-columns:42px minmax(0,1fr);align-content:start;align-items:start;gap:8px 11px;background:linear-gradient(145deg,#204032,#122a21);border:1px solid #c5a36888;border-radius:12px;padding:13px;box-shadow:0 6px 12px #0004}
+.arcade-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;font-size:1.5rem;background:#13261e;border:1px solid #c5a368}
+.arcade-game p{font-size:.93rem}
+.arcade-game small{color:#dcd3b3;font-size:.81rem}
+.arcade-game button{grid-column:1/-1;margin:7px 0 0;font-size:1.05rem}
+.arcade-top{display:flex;gap:12px;justify-content:space-between;align-items:center}
+.arcade-top button{width:auto;margin:0;padding:5px 10px;font-size:.86rem}
+.arcade-badge{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:#edce8f;text-align:right}
+.arcade-record{color:#dfcf9e;font-size:.9rem}
+.arcade-play{background:#071d17a6;border:1px solid #b8975880;border-radius:12px;padding:12px;margin:12px 0}
+.arcade-instructions{color:#efdec1}
+.arcade-live{min-height:1.8em;padding:8px 10px;border-radius:8px;background:#284639;color:#ffe4a6;font-weight:600;text-align:center}
+.arcade-row{display:flex;gap:8px}
+.arcade-row button{flex:1}
+.vault-legend{display:grid;gap:4px;font-size:.86rem;color:#ead6a1;margin:10px 0}
+.vault-guess{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:340px;margin:14px auto}
+.vault-guess span{display:grid;place-items:center;aspect-ratio:1;border:2px solid #d1af73;border-radius:10px;background:#112d22;color:#e3c991;font-size:clamp(1.6rem,6vw,2.3rem)}
+.vault-symbols{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.vault-symbols button{margin:0;min-height:54px;font-size:1.75rem;background:linear-gradient(#2c4632,#15281e);border:1px solid #e0b875}
+.vault-history{list-style:none;padding:0;margin:8px 0}
+.vault-history li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:8px 3px;border-top:1px solid #c5a36844}
+.vault-history li>span{font-size:1.25rem}
+.vault-history small{font-size:.8rem}
+.memory-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;max-width:440px;margin:12px auto}
+.memory-grid button{margin:0;aspect-ratio:1;min-height:42px;font-size:clamp(1.25rem,7vw,2.3rem);background:repeating-linear-gradient(45deg,#611e32,#611e32 12px,#71354a 12px,#71354a 14px);border:3px double #e0bc79;color:#ffe3a2;display:grid;place-items:center;padding:0}
+.memory-grid button[data-open=true]{background:linear-gradient(#ffedc9,#c6a674);color:#102820}
+.memory-grid button[data-matched=true]{background:#325840;border-color:#8ad6aa;opacity:1}
+.snow-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;max-width:390px;margin:10px auto}
+.snow-grid button{display:grid;place-items:center;position:relative;aspect-ratio:1;min-height:58px;margin:0;padding:0;border:1px solid #c5a36888;color:#dfc999;background:#143728;font-size:clamp(1.6rem,8vw,2.5rem)}
+.snow-grid button small{position:absolute;bottom:2px;right:5px;color:#eddfbd;font:500 .7rem var(--tekst)}
+.snow-grid button[data-snow-kind=target]{background:#24556b;box-shadow:0 0 12px #d1f6ffa0;border-color:#effcff}
+.snow-grid button[data-snow-kind=bauble]{background:#612941;border-color:#fff1b0}
+.quiz-question{min-height:2em}
+.quiz-options button{margin:9px 0;font-size:1rem;line-height:1.4;text-align:left}
+.quiz-options button:disabled{opacity:1}
+.quiz-options button[data-answer=correct]{background:#2c6548;border:2px solid #a6e2b6;color:#fff4d6}
+.quiz-options button[data-answer=wrong]{background:#723447;border:2px solid #ffc9b8;color:#fff4d6}
+.quiz-feedback:empty{display:none}
+.quiz-feedback{background:#1b3c30;border:1px solid #d0ac68;border-radius:8px;padding:10px;margin:12px 0!important}
+.arcade-result{text-align:center;padding:12px 4px}
+.arcade-medal{display:grid;place-items:center;margin:auto auto 10px;width:62px;height:62px;border:4px double #eac57b;border-radius:50%;color:#ffe6ad;background:radial-gradient(#9b7938,#2a4d39 72%);font-size:2rem}
+.arcade-score{font:3.2rem/1 var(--titel);color:#ffdc95;margin:12px 0}
+.arcade-score small{font-size:1.15rem;color:#d9c79d}
+.arcade-save{font-size:.88rem;color:#d7e9c2;padding:8px}
+@media(min-width:480px){.vault-symbols{grid-template-columns:repeat(6,1fr)}.arcade-hero{padding:20px}}
+@media(max-width:350px){.arcade-play{padding:7px}.memory-grid,.snow-grid{gap:5px}.arcade-row{display:block}}
