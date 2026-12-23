@@ -23,6 +23,8 @@ button{color:var(--papier);background:linear-gradient(#812c40,var(--bordeaux));b
 button:active{transform:translateY(1px)}
 button:disabled{opacity:.55;cursor:default}
 .secondary{background:#193c31;color:#f7d99c;border:1px solid #b59863;font:1rem var(--tekst)}
+.spotify-link{display:inline-flex;align-items:center;justify-content:center;min-height:48px;max-width:100%;margin:6px 0;padding:10px 14px;border:1px solid #b59863;border-radius:8px;background:#193c31;color:#f7d99c;text-align:center;text-decoration:none;font:1rem var(--tekst);overflow-wrap:anywhere}
+.spotify-link:focus-visible{outline:2px solid #ffe1a0;outline-offset:3px}
 .row,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .row>*:not(.avatar),nav button{flex:1 1 90px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:10px}
