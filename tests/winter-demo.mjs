@@ -33,7 +33,7 @@ createServer(async(req,res)=>{
  try{
   const result=play(g,req.url.slice(5),JSON.parse(body||'{}'),hash(req.headers.cookie?.match(/winter=([a-f0-9]+)/)?.[1]||''),h,v=>v==='TEST')
   const key=result.mission+'-'+result.team
-  if(req.url==='/api/done'){photos.set(key,result.photo);delete result.photo}
+  if(req.url==='/api/done'||req.url==='/api/gallery-add'&&!result.duplicate){photos.set(key,result.photo);delete result.photo}
   if(req.url==='/api/painting')result.photo=photos.get(key)
   state=g
   if(h.has('Set-Cookie'))res.setHeader('Set-Cookie',h.get('Set-Cookie').replace('Secure; ','').replace('session=','winter='))
