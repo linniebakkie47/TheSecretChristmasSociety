@@ -80,19 +80,57 @@ export function frameMission(show,m,team,state){
  }
 }
 
+export function freePhoto(show,state,perform){
+ show('Een nieuw schilderij',`<form id="freePortrait" class="card">
+ <div class="kicker">✦ De vrije kerstgalerij ✦</div><h3>Deel een kerstherinnering</h3>
+ <p>Voeg op elk moment een foto toe. Iedereen in het genootschap kan deze zien. Dit verandert geen teammissie of score. Vraag toestemming aan iedereen die herkenbaar in beeld is. Houd geheime aanwijzingen, teamindelingen, adressen en screenshots buiten beeld.</p>
+ <label>Maak of kies een foto<input name="picture" type="file" accept="image/*" required></label>
+ <div class="portraitPreview" hidden>${frame}</div>
+ <label>Titel van je schilderij (optioneel)<input name="caption" maxlength="75" placeholder="Een moment om te bewaren"></label>
+ <p role="alert" aria-live="polite"></p><button type="submit" disabled>Foto delen in de galerij</button>
+ <button type="button" class="secondary" data-act="gallery">Terug naar de kerstgalerij</button></form>`)
+ const f=document.querySelector('#freePortrait'),b=f.querySelector('button[type=submit]'),error=f.querySelector('[role=alert]'),preview=f.querySelector('.portraitPreview')
+ let photo='',seq=0,key=''
+ f.elements.picture.onchange=async e=>{
+  const file=e.target.files[0],id=++seq
+  preview.hidden=true;b.disabled=true;photo='';error.textContent='';f.elements.picture.required=true
+  if(!file)return
+  b.textContent='Foto voorbereiden…'
+  try{
+   const src=await jpeg(file)
+   if(id!==seq||!f.isConnected)return
+   key=crypto.randomUUID();photo=src;f.elements.picture.required=false;preview.querySelector('img').src=src;preview.hidden=false;b.disabled=false
+   b.scrollIntoView?.({block:'nearest'})
+  }catch{if(id===seq)error.textContent='Deze foto kan niet worden geopend. Kies een andere foto of een schermafbeelding.'}
+  finally{if(id===seq)b.textContent='Foto delen in de galerij'}
+ }
+ f.onsubmit=async e=>{
+  e.preventDefault();if(!photo||b.disabled)return
+  b.disabled=true;f.elements.picture.disabled=true;f.elements.caption.disabled=true;b.textContent='Foto wordt ingelijst…';error.textContent=''
+  try{await post('gallery-add',{photo,key,caption:f.elements.caption.value.trim()})}
+  catch(err){error.textContent=err.status?err.message:'Het opslaan is niet bevestigd. Probeer opnieuw.';b.disabled=false;f.elements.picture.disabled=false;f.elements.caption.disabled=false;b.textContent='Opnieuw delen';return}
+  if(!f.isConnected||!f.closest('dialog')?.open)return
+  notify('Je kerstfoto hangt in de galerij!')
+  try{const next=await api('state');if(f.isConnected&&f.closest('dialog')?.open)perform('gallery',next)}
+  catch{b.textContent='Foto gedeeld ✓';error.textContent='Je foto is bewaard. Open de galerij en tik op Vernieuwen.'}
+ }
+}
+
 export function gallery(show,state,focus){
  const teams=state.teams.filter(t=>t.complete||t.confirmed?.length===3)
- const works=state.missions.flatMap(m=>(m.frames||[]).map(f=>({...f,id:m.id,title:m.title,name:teams.find(t=>t.id===f.team)?.name||'Team'}))).sort((a,b)=>b.at-a.at)
+ const works=[...state.missions.flatMap(m=>(m.frames||[]).map(f=>({...f,id:m.id,title:m.title,name:teams.find(t=>t.id===f.team)?.name||'Team'}))),...(state.freeGallery||[]).map(f=>({...f,free:true,title:'Vrije kerstfoto'}))].sort((a,b)=>b.at-a.at)
  const wanted=works.findIndex(w=>'photo-'+w.id+'-'+w.team===focus)
  if(wanted>0)works.unshift(...works.splice(wanted,1))
  show('De kerstgalerij',`<section class="salonWall">
  <div class="kicker">✦ &nbsp; Het genootschap &nbsp; ✦</div>
  <h3>${works.length===1?'Eén meesterwerk':works.length+' meesterwerken'}</h3>
- <p>Hier hangen de missiefoto’s van alle teams.</p>
- <div class="galleryTabs"><button aria-pressed="true" data-filter="0">Alle teams</button>
+ <p>Hier hangen de missiefoto’s én kerstherinneringen van alle leden.</p>
+ <button class="addGalleryPhoto" data-act="gallery-add">＋ Voeg een foto toe</button>
+ <div class="galleryTabs"><button aria-pressed="true" data-filter="0">Alle foto’s</button>
  ${teams.map(t=>`<button aria-pressed="false" data-filter="${t.id}">${esc(t.name)} · ${state.missions.filter(m=>m.done.includes(t.id)).length}/${state.missions.length}</button>`).join('')}</div>
  <div class="paintings"></div>
  <button id="refreshGallery" class="secondary">Galerij vernieuwen</button>
+ <button data-act="arcade" class="secondary">🎮 Naar de Speelkamer</button>
  <button data-act="book">Naar het missieboek</button></section>`)
  const wall=document.querySelector('.paintings')
  document.querySelector('#refreshGallery').onclick=async()=>{
@@ -107,7 +145,7 @@ export function gallery(show,state,focus){
   const group=works.filter(w=>!filter||w.team===filter)
   wall.innerHTML=group.map((w,i)=>`<figure>
    <button class="canvasButton" aria-label="Vergroot ${esc(w.caption||w.title)}">${frame}</button>
-   <figcaption><strong>${esc(w.caption||w.title)}</strong><small>${esc(w.name)}${w.caption?' · '+esc(w.title):''}</small></figcaption></figure>`).join('')||'<p class="vacant">✧<br>Hier is nog plaats voor een schilderij. Rond een missie af met een kerstfoto.</p>'
+   <figcaption><strong>${esc(w.caption||w.title)}</strong><small>${esc(w.name)}${w.caption?' · '+esc(w.title):''}</small></figcaption></figure>`).join('')||'<p class="vacant">✧<br>Hier is nog plaats voor een schilderij. Voeg zelf een kerstfoto toe!</p>'
   observer?.disconnect()
   observer=new IntersectionObserver(entries=>{
    for(const entry of entries)if(entry.isIntersecting){
@@ -121,7 +159,7 @@ export function gallery(show,state,focus){
    image.alt='Foto van '+w.name+' voor '+w.title
    button.load=async()=>{
     try{
-     const {photo}=await post('painting',{id:w.id,team:w.team})
+     const {photo}=await post('painting',{id:w.id,team:w.free?0:w.team})
      if(!photo)throw Error()
      image.src=photo
      button.onclick=()=>{
