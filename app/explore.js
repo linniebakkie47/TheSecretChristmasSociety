@@ -5,7 +5,8 @@ import {elf,helpers,workshop,animateWorkshop} from './elves.js'
 import {openingMission,guestbook,renderNotes} from './guestbook.js'
 import {settings,board} from './bell.js'
 import {starCard,repair} from './northstar.js'
-import {gallery,frameMission} from './gallery.js'
+import {gallery,frameMission,freePhoto} from './gallery.js'
+import {arcade} from './arcade.js'
 import {inbox,sealed,openMail,renderChat,chatRoom} from './post.js'
 import {playIntro,soundtrack} from './film.js'
 import {panorama} from './panorama.js'
@@ -16,7 +17,7 @@ const rooms={
  raad:['Raadzaal',.25,[[.25,.285,'roster','Teampost & cadeaus'],[.63,.48,'salon','Salon'],[.84,.5,'book','Missieboek']]],
  team:['Teamkamer',.5,[[.5,.67,'chat','Teamgesprek'],[.95,.48,'salon','Salon'],[.72,.46,'gallery','Kerstgalerij'],[.5,.5,'fire'],[.5,.35,'book','Missieboek']]],
  hal:['Ontvangsthal',.417,[
-  [.50,.40,'salon','Naar de salon'],[.50,.65,'post','Brievenbus'],[.925,.475,'bibliotheek','Bibliotheek'],[.038,.55,'kaart','Kaartenkamer'],[.275,.58,'board','Activiteitenbord'],[.24,.4,'profile','Dossier'],[.60,.51,'gallery','Kerstgalerij'],[.78,.41,'beheer','Werkkamer']]],
+  [.50,.40,'salon','Naar de salon'],[.50,.65,'post','Brievenbus'],[.925,.475,'bibliotheek','Bibliotheek'],[.038,.55,'kaart','Kaartenkamer'],[.275,.58,'board','Activiteitenbord'],[.24,.4,'profile','Dossier'],[.60,.51,'gallery','Kerstgalerij'],[.69,.55,'arcade','Speelkamer'],[.78,.41,'beheer','Werkkamer']]],
  salon:['Salon',.50,[[.94,.45,'bibliotheek','Bibliotheek'],[.50,.72,'people','Gastenboek'],[.065,.48,'hal','Ontvangsthal'],[.50,.55,'fire']]],
  bibliotheek:['Bibliotheek',.50,[[.5,.686,'book','Missieboek'],[.227,.5,'kaart','Kaartenkamer'],[.92,.47,'salon','Salon'],[.38,.575,'profile','Dossier'],[.5,.54,'fire']]],
  kaart:['Kaartenkamer',.50,[[.50,.69,'map','Landkaart'],[.52,.40,'scope','Verrekijker'],[.94,.45,'schat','Schatkamer'],[.07,.5,'bibliotheek','Bibliotheek']]],
@@ -233,6 +234,8 @@ export function explore(root,state,manage,exit){
   }
   if(id.startsWith('photo-'))return gallery(show,state,id)
   if(id==='gallery')return gallery(show,state)
+  if(id==='gallery-add')return freePhoto(show,state,perform)
+  if(id==='arcade'||id.startsWith('arcade-'))return arcade(show,state,action,perform,id)
   if(id.startsWith('repair-')){
    const m=state.missions.find(m=>m.id===Number(id.slice(7)))
    if(m?.finale&&joined) m.repaired?celebrate(m):repair(show,m)
@@ -268,10 +271,10 @@ export function explore(root,state,manage,exit){
     paint()
     break
    case 'chat':if(joined)chatRoom(show,state,team);else perform('board');break
-   case 'menu':show('Het genootschap',winterMenu()+action('board','Activiteitenbord')+action('bell','🔔 Kerstbel en installatie')+action('intro','▷ Introfilm · 1 minuut')+action('routes','Alle kamers')+action('gallery','De kerstgalerij')+(joined?action('team','Teamkamer · '+esc(team.name)):'')+action('people','Gastenboek en mijn team')+action('profile','Mijn dossier')+action('book','Missies')+(state.me.admin?action('control','Beheer'):'')+action('exit','Uitloggen'));break
+   case 'menu':show('Het genootschap',winterMenu()+action('board','Activiteitenbord')+action('bell','🔔 Kerstbel en installatie')+action('intro','▷ Introfilm · 1 minuut')+action('routes','Alle kamers')+action('gallery','De kerstgalerij')+action('arcade','🎮 De Speelkamer')+(joined?action('team','Teamkamer · '+esc(team.name)):'')+action('people','Gastenboek en mijn team')+action('profile','Mijn dossier')+action('book','Missies')+(state.me.admin?action('control','Beheer'):'')+action('exit','Uitloggen'));break
    case 'exit':exit();break
    case 'control':if(state.me.admin)manage();break
-   case 'routes':show('Kies een kamer',winterMenu()+action('gallery','✦ De kerstgalerij')+list()+'<h3>In deze kamer</h3>'+rooms[current][2].filter(x=>x[3]&&!rooms[x[2]]).map(x=>action(x[2],x[3])).join(''));break
+   case 'routes':show('Kies een kamer',winterMenu()+action('gallery','✦ De kerstgalerij')+action('arcade','🎮 De Speelkamer')+list()+'<h3>In deze kamer</h3>'+rooms[current][2].filter(x=>x[3]&&!rooms[x[2]]).map(x=>action(x[2],x[3])).join(''));break
    case 'profile':show('Mijn dossier',profile(state.me,state.questions));break
    case 'greetings':guestbook(show,state);break
    case 'people':
@@ -283,7 +286,7 @@ export function explore(root,state,manage,exit){
     const archive=openingMission(state,team)+traceCard()
     const scheduled=state.missions.filter(m=>!m.package&&!m.recipe).sort((a,b)=>Number(!!b.routeCard||!!b.finale)-Number(!!a.routeCard||!!a.finale)||b.at-a.at)
     show('Het missieboek',state.feast?
-     '<p>📷 Sluit elke missie af met één kerstfoto per team. Zo groeit de kerstgalerij bij elke opdracht!</p>'+action('gallery','Bekijk de kerstgalerij')+feastCard(state)+action('contributions','Menu & muziek')+action('council','De Raadzaal')+missions(scheduled,team)+'<details><summary>Teamvorming en lichtsporen · '+found.size+'/3</summary>'+archive+'</details>':
+     '<p>📷 Sluit elke missie af met één kerstfoto per team. Zo groeit de kerstgalerij bij elke opdracht!</p>'+action('gallery','Bekijk de kerstgalerij')+action('arcade','🎮 Speelkamer · 4 bonusspelletjes')+feastCard(state)+action('contributions','Menu & muziek')+action('council','De Raadzaal')+missions(scheduled,team)+'<details><summary>Teamvorming en lichtsporen · '+found.size+'/3</summary>'+archive+'</details>':
      archive+(team?.confirmed.length===3?missions(scheduled,team):''))
     break
    }
@@ -358,6 +361,8 @@ export function explore(root,state,manage,exit){
     state.masked=s.masked
     if(q('#council')&&sheet.open)updateCouncil(s)
    }
+   state.freeGallery=s.freeGallery||[]
+   state.arcade=s.arcade||{}
    if(q('#notes')){state.notes=s.notes;renderNotes(s)}
    if((q('.openingTask')||q('.gathering'))&&!q('#inviteDialog').open){
     const changed=JSON.stringify([s.teams,s.players,s.missions])!==JSON.stringify([state.teams,state.players,state.missions])
