@@ -8,6 +8,7 @@ import {starCard,repair} from './northstar.js'
 import {gallery,frameMission,freePhoto} from './gallery.js'
 import {arcade} from './arcade.js'
 import {caprera,syncCaprera} from './caprera.js'
+import {councilVault} from './council-vault.js'
 import {inbox,sealed,openMail,renderChat,chatRoom} from './post.js'
 import {playIntro,soundtrack} from './film.js'
 import {panorama} from './panorama.js'
@@ -15,10 +16,11 @@ import {room,teamView,profile,missions,bindPlayer,invite} from './player.js'
 import {esc,notify,post} from './common.js'
 
 const rooms={
+ speelkamer:['Speelkamer',.5,[[.5,.51,'arcade','Kies een spel'],[.82,.48,'hal','Ontvangsthal'],[.17,.48,'salon','Salon']]],
  raad:['Raadzaal',.25,[[.25,.285,'roster','Teampost & cadeaus'],[.63,.48,'salon','Salon'],[.84,.5,'book','Missieboek']]],
  team:['Teamkamer',.5,[[.5,.67,'chat','Teamgesprek'],[.95,.48,'salon','Salon'],[.72,.46,'gallery','Kerstgalerij'],[.5,.5,'fire'],[.5,.35,'book','Missieboek']]],
  hal:['Ontvangsthal',.417,[
-  [.50,.40,'salon','Naar de salon'],[.50,.65,'post','Brievenbus'],[.925,.475,'bibliotheek','Bibliotheek'],[.038,.55,'kaart','Kaartenkamer'],[.275,.58,'board','Activiteitenbord'],[.24,.4,'profile','Dossier'],[.60,.51,'gallery','Kerstgalerij'],[.69,.55,'arcade','Speelkamer'],[.78,.41,'beheer','Werkkamer']]],
+  [.50,.40,'salon','Naar de salon'],[.50,.65,'post','Brievenbus'],[.925,.475,'bibliotheek','Bibliotheek'],[.038,.55,'kaart','Kaartenkamer'],[.275,.58,'board','Activiteitenbord'],[.24,.4,'profile','Dossier'],[.60,.51,'gallery','Kerstgalerij'],[.69,.55,'speelkamer','Speelkamer'],[.78,.41,'beheer','Werkkamer']]],
  salon:['Salon',.50,[[.94,.45,'bibliotheek','Bibliotheek'],[.50,.72,'people','Gastenboek'],[.065,.48,'hal','Ontvangsthal'],[.50,.55,'fire']]],
  bibliotheek:['Bibliotheek',.50,[[.5,.686,'book','Missieboek'],[.227,.5,'kaart','Kaartenkamer'],[.92,.47,'salon','Salon'],[.38,.575,'profile','Dossier'],[.5,.54,'fire']]],
  kaart:['Kaartenkamer',.50,[[.50,.69,'map','Landkaart'],[.52,.40,'scope','Verrekijker'],[.94,.45,'schat','Schatkamer'],[.07,.5,'bibliotheek','Bibliotheek']]],
@@ -26,6 +28,7 @@ const rooms={
  beheer:['Geheime werkkamer',.5,[[.5,.68,'control','Commandocentrum'],[.94,.45,'hal','Ontvangsthal'],[.29,.5,'profile','Dossier']]]
 }
 const stars={hal:[.11,.34],bibliotheek:[.72,.48],kaart:[.78,.41]}
+const roomImage=id=>'images/kamers/'+(id==='raad'?'salon':id)+(id==='speelkamer'?'.svg':'.png')
 const img=name=>'images/collectie/'+name+'.png'
 const picture=name=>`<img class="illustration" src="${img(name)}" alt="">`
 const action=(id,label)=>`<button data-act="${id}">${label}</button>`
@@ -82,7 +85,7 @@ export function explore(root,state,manage,exit){
    const [u,v]=stars[current]
    html+=`<button class="hot star" data-u="${u}" data-v="${v}" data-act="star" aria-label="Lichtspoor verzamelen"><span class="spark">✧</span></button>`
   }
-  if(current==='raad')html+=delegates(state)
+  if(current==='raad')html+=delegates(state)+(state.caprera?councilVault(state.caprera):'')
   if(current==='salon'&&state.feast)html+='<button class="hot" data-u=".58" data-v=".48" data-act="council"><span class="spark">♛</span><b>Raadzaal</b></button>'
   html+=feastSpot(current,state)
   if(current==='team'&&state.feast)html+='<button class="hot" data-u=".425" data-v=".44" data-act="portrait">'+portrait(state.social.teams.find(t=>t.id===team.id))+'<b>Teamportret</b></button>'
@@ -134,6 +137,7 @@ export function explore(root,state,manage,exit){
    first.dataset.act='caprera'
    first.textContent=capreraLabel()+' ›'
   }
+  if(current==='speelkamer'){first.hidden=false;first.dataset.act='arcade';first.textContent='🎮 Kies een bonusspel ›'}
   unread=!!mail.length||!!team&&postMark!==seen
   const postButton=q('.tools [data-act=post]')
   postButton.classList.toggle('new',unread)
@@ -142,6 +146,7 @@ export function explore(root,state,manage,exit){
   guide(pending?'Je bent uitgenodigd! Tik op Uitnodiging.':({
    raad:'Veeg langs de vijf teams · Tik op een mantel om te praten',
    team:'Tik op de tafel om je team te schrijven.',
+   speelkamer:'Welkom in de Speelkamer! Kies een spel aan de tafel.',
    hal:unread?'Nieuwe post! Tik op de brievenbus.':'Veeg om rond te kijken · Tik op een lichtje',
    bibliotheek:'Zoek het open boek bij de haard.',
    salon:state.feast?'Bezoek de Raadzaal om een ander team te spreken.':online.some(p=>p.room==='salon'&&p.id!==state.me.id)?'Tik op een portret · Veeg voor meer gasten':'Nog niemand anders bij het haardvuur.',
@@ -164,7 +169,7 @@ export function explore(root,state,manage,exit){
   sheet.close();current=id;turn.value=rooms[id][1]
   stage.classList.remove('enter');void stage.offsetWidth;stage.classList.add('enter')
   stage.classList.toggle('conclave',id==='raad')
-  pano.load('images/kamers/'+(id==='raad'?'salon':id)+'.png');paint()
+  pano.load(roomImage(id));paint()
  }
  function show(title,html){
   q('#sheetTitle').textContent=title
@@ -172,7 +177,7 @@ export function explore(root,state,manage,exit){
   if(!sheet.open)sheet.showModal()
   sheet.scrollTop=0
  }
- const list=()=>Object.entries(rooms).filter(([id])=>id==='raad'?false:id==='team'?joined:id!=='beheer'||state.me.admin).map(([id,[label]])=>`<button class="route" data-act="${id}" aria-current="${id===current}"><img src="images/kamers/${id}.png" alt="">${id==="team"?"Team · "+esc(team.name):label}</button>`).join('')
+ const list=()=>Object.entries(rooms).filter(([id])=>id==='raad'?false:id==='team'?joined:id!=='beheer'||state.me.admin).map(([id,[label]])=>`<button class="route" data-act="${id}" aria-current="${id===current}"><img src="${roomImage(id)}" alt="">${id==="team"?"Team · "+esc(team.name):label}</button>`).join('')
  const verses=[
   'Ik heb een mond van hout, maar spreek geen woord.',
   'Drie vonken openen mijn gouden slot.',
@@ -279,10 +284,10 @@ export function explore(root,state,manage,exit){
     paint()
     break
    case 'chat':if(joined)chatRoom(show,state,team);else perform('board');break
-   case 'menu':show('Het genootschap',winterMenu()+action('board','Activiteitenbord')+action('bell','🔔 Kerstbel en installatie')+action('intro','▷ Introfilm · 1 minuut')+action('routes','Alle kamers')+action('gallery','De kerstgalerij')+action('arcade','🎮 De Speelkamer')+(state.caprera?action('caprera',capreraLabel()):'')+(joined?action('team','Teamkamer · '+esc(team.name)):'')+action('people','Gastenboek en mijn team')+action('profile','Mijn dossier')+action('book','Missies')+(state.me.admin?action('control','Beheer'):'')+action('exit','Uitloggen'));break
+   case 'menu':show('Het genootschap',winterMenu()+action('board','Activiteitenbord')+action('bell','🔔 Kerstbel en installatie')+action('intro','▷ Introfilm · 1 minuut')+action('routes','Alle kamers')+action('gallery','De kerstgalerij')+action('speelkamer','🎮 Naar de Speelkamer')+action('arcade','Alle bonusspellen')+(state.caprera?action('caprera',capreraLabel()):'')+(joined?action('team','Teamkamer · '+esc(team.name)):'')+action('people','Gastenboek en mijn team')+action('profile','Mijn dossier')+action('book','Missies')+(state.me.admin?action('control','Beheer'):'')+action('exit','Uitloggen'));break
    case 'exit':exit();break
    case 'control':if(state.me.admin)manage();break
-   case 'routes':show('Kies een kamer',winterMenu()+action('gallery','✦ De kerstgalerij')+action('arcade','🎮 De Speelkamer')+(state.caprera?action('caprera',capreraLabel()):'')+list()+'<h3>In deze kamer</h3>'+rooms[current][2].filter(x=>x[3]&&!rooms[x[2]]).map(x=>action(x[2],x[3])).join(''));break
+   case 'routes':show('Kies een kamer',winterMenu()+action('gallery','✦ De kerstgalerij')+(state.caprera?action('caprera',capreraLabel()):'')+list()+'<h3>In deze kamer</h3>'+rooms[current][2].filter(x=>x[3]&&!rooms[x[2]]).map(x=>action(x[2],x[3])).join(''));break
    case 'profile':show('Mijn dossier',profile(state.me,state.questions));break
    case 'greetings':guestbook(show,state);break
    case 'people':
@@ -294,7 +299,7 @@ export function explore(root,state,manage,exit){
     const archive=openingMission(state,team)+traceCard()
     const scheduled=state.missions.filter(m=>!m.package&&!m.recipe).sort((a,b)=>Number(!!b.routeCard||!!b.finale)-Number(!!a.routeCard||!!a.finale)||b.at-a.at)
     show('Het missieboek',state.feast?
-     '<p>📷 Sluit elke missie af met één kerstfoto per team. Zo groeit de kerstgalerij bij elke opdracht!</p>'+action('gallery','Bekijk de kerstgalerij')+action('arcade','🎮 Speelkamer · 4 bonusspelletjes')+(state.caprera?action('caprera',capreraLabel()):'')+feastCard(state)+action('contributions','Menu & muziek')+action('council','De Raadzaal')+missions(scheduled,team)+'<details><summary>Teamvorming en lichtsporen · '+found.size+'/3</summary>'+archive+'</details>':
+     '<p>📷 Sluit elke missie af met één kerstfoto per team. Zo groeit de kerstgalerij bij elke opdracht!</p>'+action('gallery','Bekijk de kerstgalerij')+action('speelkamer','🎮 Speelkamer · 7 bonusspelletjes')+(state.caprera?action('caprera',capreraLabel()):'')+feastCard(state)+action('contributions','Menu & muziek')+action('council','De Raadzaal')+missions(scheduled,team)+'<details><summary>Teamvorming en lichtsporen · '+found.size+'/3</summary>'+archive+'</details>':
      archive+(team?.confirmed.length===3?missions(scheduled,team):''))
     break
    }
@@ -371,6 +376,7 @@ export function explore(root,state,manage,exit){
    }
    const capreraUnlocked=!state.caprera?.unlocked&&s.caprera?.unlocked
    state.caprera=s.caprera||null
+   if(current==='raad')place()
    if(q('#caprera')&&sheet.open)syncCaprera(state.caprera)
    for(const button of inside.querySelectorAll('[data-act=caprera]'))button.textContent=capreraLabel()
    if(!(q('#caprera')&&sheet.open)&&capreraUnlocked)notify('✦ Het laatste raadsel is open! Ga naar de gezamenlijke code.')
