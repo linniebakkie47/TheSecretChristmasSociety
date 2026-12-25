@@ -102,7 +102,7 @@ export function play(g,route,d,token,headers,isAdmin){
   const tab=str(d.tab,64),room=d.room??'salon'
   g.tabs=g.tabs.filter(t=>t.key!==token||t.tab!==tab)
   if(route==='away')return {ok:true}
-  check(['hal','salon','bibliotheek','kaart','schat','team','beheer','raad'].includes(room))
+  check(['hal','salon','bibliotheek','kaart','schat','team','beheer','raad','speelkamer'].includes(room))
   g.tabs.push({tab,key:token,id:uid,time:now,room:['beheer','team'].includes(room)?'privé':room})
  }
  const online=new Map(g.tabs.map(t=>[t.id,t.room]))
