@@ -151,3 +151,10 @@ body:has(dialog[open]) .walker,body:has(dialog[open]) .walker *, .walker:is(:foc
 @keyframes traceRay{from{transform:rotate(var(--ray)) translateY(-14px);opacity:1}to{transform:rotate(var(--ray)) translateY(-100px);opacity:0}}
 @keyframes traceLight{from{filter:brightness(1.9) drop-shadow(0 0 9px #ffb236)}to{filter:brightness(1)}}
 @keyframes traceInk{from{opacity:0;transform:translateY(7px);filter:blur(5px)}to{opacity:1;transform:none;filter:none}}
+.finaleActions{margin:18px auto 0;padding:14px;border:1px solid #c5a368;border-radius:12px;background:linear-gradient(145deg,#2c4d39,#0b201c);max-width:480px}
+.finaleActions .finalePlay{background:linear-gradient(#ffe4ac,#bf975a);color:#18261b;border:3px double #f9dc9c;font-size:1.2rem}
+.finaleSpotify{display:block;color:#fce5b5;border:1px solid #b59863;background:#16372b;padding:12px 9px;border-radius:9px;text-align:center;text-decoration:none;line-height:1.35;font:600 1rem var(--tekst)}
+.finaleSpotify span{display:block;font:normal .85rem var(--tekst);color:#e6d3ad;margin-top:3px}
+.finaleMovie{text-align:center}
+.finaleMovie video{display:block;width:100%;height:auto;max-height:58dvh;object-fit:contain;background:#020603;border:1px solid #b89758;border-radius:10px;margin:12px auto}
+.finaleMovie .finaleSpotify{margin:12px 0}
