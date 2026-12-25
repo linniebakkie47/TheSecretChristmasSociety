@@ -14,7 +14,7 @@ const token=g.sessions[0].key
 g.sessions.push({id:4,key:'other',until:Date.now()+10000})
 const action=(route,d={},t=token)=>play(g,route,d,t,hdr(),()=>false)
 const before=JSON.stringify([g.teams,g.missions,g.winter,g.players,g.social])
-for(const kind of ['vault','memory','snow','quiz']){
+for(const kind of ['vault','memory','snow','quiz','lights','slide','duel']){
  assert.equal(action('state').arcade[kind],undefined)
  assert.deepEqual(action('arcade-score',{game:kind,score:70}).arcade[kind],{completed:true,score:70,attempts:1})
  assert.deepEqual(action('arcade-score',{game:kind,score:10}).arcade[kind],{completed:true,score:70,attempts:2})
