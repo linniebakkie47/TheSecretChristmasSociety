@@ -1,3 +1,4 @@
+import {deployedFinaleMedia} from './finale-media.mjs'
 import {capreraView,submitCaprera} from './caprera.mjs'
 import {arcadeView,saveArcade,galleryView,addGallery,galleryPainting} from './bonus.mjs'
 import {activate,adminView,winterState,winterPlay,beforePhoto,afterPhoto} from './winter.mjs'
@@ -52,7 +53,7 @@ function manageTeams(g,d,bell){
  }
  return {ok:true}
 }
-export function play(g,route,d,token,headers,isAdmin){
+export function play(g,route,d,token,headers,isAdmin,finaleMedia=deployedFinaleMedia){
  const now=Date.now()
  if(!g.players){
   Object.assign(g,{players:[player(1,'Beheer',null)],sessions:[],tabs:[],teams:[],serial:0,
@@ -111,7 +112,8 @@ export function play(g,route,d,token,headers,isAdmin){
  const program=()=>missions.slice().sort((a,b)=>a.at-b.at)
  if(route==='state'||route==='pulse'){
   const {code,...self}=me
-  return winterState(g,joined?team:null,online,{caprera:capreraView(g,joined?team:null,now),arcade:arcadeView(g,uid),freeGallery:galleryView(g,uid),notes:g.notes||[],activities:feed(g,uid),pushKey:bell.keys.publicKey,subscribed:bell.devices.some(d=>d.token===token),me:self,questions,teams,letters:mail(false),chat:chat.filter(m=>m.teamId===member),
+  const finaleFilm=finaleMedia.view(g,now)
+  return winterState(g,joined?team:null,online,{...(finaleFilm?{finaleMedia:finaleFilm}:{}),caprera:capreraView(g,joined?team:null,now),arcade:arcadeView(g,uid),freeGallery:galleryView(g,uid),notes:g.notes||[],activities:feed(g,uid),pushKey:bell.keys.publicKey,subscribed:bell.devices.some(d=>d.token===token),me:self,questions,teams,letters:mail(false),chat:chat.filter(m=>m.teamId===member),
    players:players.map(p=>{
     const row={id:p.id,alias:p.alias||p.name,online:p.id===uid||online.has(p.id)}
     if(row.online)Object.assign(row,{room:online.get(p.id)||'hal',photo:p.photo,teamId:p.teamId,blunder:p.answers[0]||''})
@@ -120,6 +122,10 @@ export function play(g,route,d,token,headers,isAdmin){
     if(member&&m.done.includes(member)&&rewards?.[team.slot-1])m.reward=rewards[team.slot-1]
     return m
    })})
+ }
+ if(route==='finale-video'){
+  check(finaleMedia.authorize(g,now),404,'De finalefilm is nog niet beschikbaar.')
+  return {ok:true}
  }
  if(route==='caprera-code')return submitCaprera(g,joined?team:null,me,d,now)
  if(route==='arcade-score')return saveArcade(g,uid,d)
