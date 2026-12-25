@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="1024" viewBox="0 0 2048 1024">
+ <defs>
+  <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#2a231c"/><stop offset=".38" stop-color="#2c4735"/><stop offset="1" stop-color="#101c15"/></linearGradient>
+  <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#412f20"/><stop offset="1" stop-color="#150f0b"/></linearGradient>
+  <radialGradient id="lamp"><stop stop-color="#ffdc8a" stop-opacity=".85"/><stop offset="1" stop-color="#ffdc8a" stop-opacity="0"/></radialGradient>
+  <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#82532b"/><stop offset=".45" stop-color="#4a2d18"/><stop offset="1" stop-color="#20190f"/></linearGradient>
+  <pattern id="paper" width="72" height="84" patternUnits="userSpaceOnUse"><path d="M36 8L52 42 36 76 20 42Z" fill="none" stroke="#b09b61" opacity=".22"/><circle cx="36" cy="42" r="3" fill="#c6a36a" opacity=".25"/></pattern>
+  <g id="panel"><rect width="480" height="565" rx="12" fill="url(#wood)" stroke="#a57f48" stroke-width="6"/><rect x="23" y="23" width="434" height="519" rx="8" fill="#243b2c" stroke="#c5a368" stroke-width="3"/><rect x="30" y="30" width="420" height="505" fill="url(#paper)"/><path d="M240 30v505M30 280h420" stroke="#644626" stroke-width="9" opacity=".65"/></g>
+  <g id="tree"><path d="M0 -180L-76 -49h38L-114 60h63l-95 110H146L51 60h63L38 -49h38Z" fill="#153d2b" stroke="#77905e" stroke-width="5"/><rect x="-12" y="170" width="24" height="36" fill="#5f3c23"/><path d="M-70 -20Q10 30 88 43M-100 79Q20 137 113 113" stroke="#c4a161" stroke-width="5" fill="none"/><g fill="#e1ae61"><circle cx="-24" cy="-69" r="9"/><circle cx="23" cy="-12" r="10"/><circle cx="-61" cy="45" r="9"/><circle cx="64" cy="70" r="10"/><circle cx="-94" cy="122" r="11"/><circle cx="18" cy="135" r="8"/></g><path d="M0 -205l7 19 21 1-17 13 6 21L0 -164l-17 13 6-21-17-13 21-1Z" fill="#ffe19a"/></g>
+  <g id="gameTable"><path d="M-150 27L-134 126M150 27L134 126" stroke="#3b2415" stroke-width="19"/><ellipse rx="176" ry="48" fill="#a16f40" stroke="#d0a76d" stroke-width="5"/><ellipse rx="151" ry="32" fill="#2b5b43" stroke="#362817" stroke-width="4"/><g fill="#ead6ad" stroke="#4e2d1f" stroke-width="2"><rect x="-48" y="-27" width="42" height="47" rx="4" transform="rotate(-9)"/><rect x="9" y="-21" width="41" height="43" rx="4" transform="rotate(10)"/></g><path d="M-18 -14l8 13-8 13-7-13zm42 4c-15-17-25 8 0 19 25-11 15-36 0-19Z" fill="#783349"/></g>
+ </defs>
+ <rect width="2048" height="1024" fill="url(#wall)"/>
+ <rect y="80" width="2048" height="660" fill="url(#paper)"/>
+ <path d="M0 94h2048M0 724h2048" stroke="#a98149" stroke-width="16"/>
+ <g opacity=".9"><use href="#panel" x="16" y="105"/><use href="#panel" x="528" y="105"/><use href="#panel" x="1040" y="105"/><use href="#panel" x="1552" y="105"/></g>
+ <path d="M0 740H2048V1024H0Z" fill="url(#floor)"/><path d="M0 800h2048M0 900h2048" stroke="#8a6040" stroke-width="2" opacity=".6"/>
+ <g fill="#632b32" stroke="#c5a368" stroke-width="4"><rect x="840" y="242" width="368" height="113" rx="8"/><rect x="851" y="253" width="346" height="91" rx="5" fill="#42232a"/></g>
+ <text x="1024" y="311" text-anchor="middle" fill="#ffe4a5" font-size="39" font-family="Georgia,serif" letter-spacing="3">SPEELKAMER</text>
+ <g transform="translate(1024 595)"><use href="#gameTable"/></g>
+ <g transform="translate(353 520) scale(.85)"><use href="#tree"/></g>
+ <g transform="translate(1695 556) scale(.74)"><use href="#gameTable"/></g>
+ <g><circle cx="510" cy="224" r="210" fill="url(#lamp)"/><circle cx="1538" cy="224" r="210" fill="url(#lamp)"/><circle cx="1024" cy="161" r="165" fill="url(#lamp)"/><path d="M510 130v90M1538 130v90M1024 88v77" stroke="#d1ac66" stroke-width="7"/><g fill="#f6d69c" stroke="#a16f40" stroke-width="4"><rect x="488" y="216" width="44" height="55" rx="8"/><rect x="1516" y="216" width="44" height="55" rx="8"/><rect x="1004" y="160" width="40" height="52" rx="8"/></g></g>
+ <g stroke="#c2a15d" stroke-width="4" fill="none"><path d="M0 97Q128 205 256 97T512 97T768 97T1024 97T1280 97T1536 97T1792 97T2048 97"/></g>
+ <g fill="#f5d992"><circle cx="128" cy="149" r="8"/><circle cx="384" cy="149" r="8"/><circle cx="640" cy="149" r="8"/><circle cx="896" cy="149" r="8"/><circle cx="1152" cy="149" r="8"/><circle cx="1408" cy="149" r="8"/><circle cx="1664" cy="149" r="8"/><circle cx="1920" cy="149" r="8"/></g>
+</svg>
