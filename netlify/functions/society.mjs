@@ -1,6 +1,7 @@
 import {getDatabase} from '@netlify/database'
 import {play,hash} from '../game.mjs'
 import {isAdmin} from '../initial.mjs'
+import {deployedFinaleMedia} from '../finale-media.mjs'
 
 export const config={path:'/api/:route'}
 let db
@@ -9,8 +10,9 @@ export default async function handler(req){
  const reply=(value,status=200)=>Response.json(value,{status,headers})
  const url=new URL(req.url),route=url.pathname.split('/').pop()
  if(req.headers.get('origin')&&req.headers.get('origin')!==url.origin)return reply({error:'Onbekende herkomst'},403)
- const read=['state','admin','health'].includes(route)
- if(read?req.method!=='GET':req.method!=='POST'||!req.headers.get('content-type')?.startsWith('application/json'))return reply({error:'Ongeldig verzoek'},405)
+ const film=route==='finale-video'
+ const read=['state','admin','health'].includes(route)||film
+ if(read?(film?!['GET','HEAD'].includes(req.method):req.method!=='GET'):req.method!=='POST'||!req.headers.get('content-type')?.startsWith('application/json'))return reply({error:'Ongeldig verzoek'},405)
  const token=hash(req.headers.get('cookie')?.match(/(?:^|; *)session=([a-f0-9]{64})/)?.[1]||'')
  if(!read&&Number(req.headers.get('content-length'))>850000)return reply({error:'Te groot'},413)
  const data=read?{}:await req.json().catch(()=>null)
@@ -55,6 +57,7 @@ export default async function handler(req){
   }
   if(!read&&route!=='painting')await client.query('UPDATE society_game SET game=$1 WHERE id=1',[JSON.stringify(game)])
   await client.query('COMMIT')
+  if(film)return deployedFinaleMedia.response(req)
   return reply(output)
  }catch(e){
   if(client)await client.query('ROLLBACK').catch(()=>{})
