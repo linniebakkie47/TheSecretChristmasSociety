@@ -2,7 +2,10 @@ const games=[
  {id:'vault',icon:'🔐',title:'Kraak de Noordpoolkluis',intro:'Ontcijfer de geheime code. Elke poging geeft je nieuwe aanwijzingen.'},
  {id:'memory',icon:'🧠',title:'Kerstmemory',intro:'Zoek de acht kerstparen in zo weinig mogelijk beurten.'},
  {id:'snow',icon:'❄️',title:'Sneeuwballenalarm',intro:'Vang de sneeuwballen, maar laat de kerstballen heel!'},
- {id:'quiz',icon:'🕵️',title:'De geheime kerstquiz',intro:'Vijf verrassende kerstvragen en raadsels. Hoeveel weet jij?'}
+ {id:'quiz',icon:'🕵️',title:'De geheime kerstquiz',intro:'Vijf verrassende kerstvragen en raadsels. Hoeveel weet jij?'},
+ {id:'lights',icon:'💡',title:'Kerstlichtjesketting',intro:'Onthoud de steeds langere reeks lichtjes. Kun jij ze foutloos herhalen?'},
+ {id:'slide',icon:'🎁',title:'Pakjesroute',intro:'Schuif de acht pakjes op volgorde met zo weinig mogelijk zetten.'},
+ {id:'duel',icon:'🦌',title:'Rendierduel',intro:'Versla de elf bij drie-op-een-rij. Denk twee zetten vooruit!'}
 ]
 const symbols=[
  ['🎄','kerstboom'],['🔔','bel'],['⭐','ster'],['🎁','cadeau'],
@@ -34,6 +37,44 @@ export const memoryScore=moves=>Math.max(10,Math.min(100,100-(moves-8)*4))
 export const snowRounds=12
 export const snowScore=(hits,mistakes)=>Math.min(100,Math.max(0,Math.round((hits-mistakes*.5)/snowRounds*100)))
 export const quizScore=correct=>Math.round(correct/quiz.length*100)
+export const lightsRounds=6
+export const lightsScore=done=>Math.round(Math.max(0,Math.min(lightsRounds,done))/lightsRounds*100)
+export const slideSolved=b=>b.every((v,i)=>v===(i+1)%9)
+export const slideNeighbors=i=>[i-3,i+3,i%3?i-1:-1,i%3<2?i+1:-1].filter(n=>n>=0&&n<9)
+export function slideMove(board,index){
+ const empty=board.indexOf(0)
+ if(!slideNeighbors(empty).includes(index))return null
+ const next=[...board];[next[empty],next[index]]=[next[index],next[empty]];return next
+}
+export function slideScramble(random=Math.random){
+ let board=[1,2,3,4,5,6,7,8,0],old=-1
+ // Start from the solved state and make legal moves: every puzzle is solvable.
+ const path=[]
+ for(let i=0;i<20||slideSolved(board);i++){
+  const empty=board.indexOf(0),options=slideNeighbors(empty).filter(x=>x!==old)
+  const next=options[Math.floor(random()*options.length)]
+  path.push(empty);board=slideMove(board,next);old=empty
+ }
+ return {board,solution:path.reverse()}
+}
+export const slideScore=(moves,solved)=>solved?Math.max(20,Math.min(100,110-moves*2)):0
+const winningLines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]]
+export function duelWinner(board){
+ for(const [a,b,c] of winningLines)if(board[a]&&board[a]===board[b]&&board[a]===board[c])return board[a]
+ return board.every(Boolean)?'draw':null
+}
+export function elfMove(board,random=Math.random){
+ const empty=board.map((v,i)=>v?null:i).filter(i=>i!==null)
+ if(!empty.length||duelWinner(board))return null
+ const winning=player=>empty.find(i=>{const next=[...board];next[i]=player;return duelWinner(next)===player})
+ const win=winning('elf'),block=winning('reindeer')
+ if(win!==undefined)return win
+ if(block!==undefined)return block
+ if(empty.includes(4)&&random()<.65)return 4
+ return empty[Math.floor(random()*empty.length)]
+}
+export const duelScore=result=>result==='reindeer'?100:result==='draw'?60:20
+
 
 const clampScore=n=>Number.isFinite(n)?Math.min(100,Math.max(0,Math.round(n))):0
 const records=(state,id)=>state.arcade?.[id]||{}
@@ -261,12 +302,133 @@ function quizGame(show,state,game,perform){
  paint()
 }
 
+function lightsGame(show,state,game,perform){
+ const colors=[['🔴','rood'],['🟡','geel'],['🔵','blauw'],['🟢','groen']]
+ let sequence=[],round=0,index=0,phase='ready',generation=0
+ const el=base(show,state,game,perform,`<div class="arcade-play">
+ <p class="arcade-instructions">Bekijk de lichtjes en herhaal de reeks in dezelfde volgorde. Na iedere goede ronde komt er één lichtje bij.</p>
+ <p class="arcade-live" role="status">Klaar voor zes rondes?</p>
+ <div class="lights-grid">${colors.map(([icon,name],i)=>button(icon,`data-light="${i}" aria-label="Lichtje ${name}" disabled`)).join('')}</div>
+ <button type="button" data-light-start>Start de lichtjesketting</button>
+ </div>`)
+ if(!el)return
+ const cards=[...el.querySelectorAll('[data-light]')],start=el.querySelector('[data-light-start]')
+ function visible(){return el.isConnected&&el.closest('dialog')?.open}
+ function showSequence(){
+  phase='watch';index=0
+  cards.forEach(c=>{c.disabled=true;c.dataset.flash='false'})
+  const token=++generation
+  let step=0
+  const tick=()=>{
+   if(!visible()||token!==generation)return
+   if(step===sequence.length){
+    phase='input';cards.forEach(c=>c.disabled=false)
+    set(el,'.arcade-live',`Ronde ${round+1} van ${lightsRounds} · Herhaal ${sequence.length} lichtjes`)
+    return
+   }
+   const i=sequence[step++];cards[i].dataset.flash='true'
+   set(el,'.arcade-live',`Onthoud lichtje ${step}: ${colors[i][1]}`)
+   setTimeout(()=>{
+    if(!visible()||token!==generation)return
+    cards[i].dataset.flash='false';setTimeout(tick,250)
+   },650)
+  }
+  set(el,'.arcade-live','Kijk naar de reeks…')
+  setTimeout(tick,450)
+ }
+ function next(){
+  sequence.push(Math.floor(Math.random()*4));showSequence()
+ }
+ start.onclick=()=>{
+  if(phase!=='ready')return
+  start.hidden=true;sequence=[Math.floor(Math.random()*4)];next()
+ }
+ cards.forEach((card,i)=>card.onclick=()=>{
+  if(phase!=='input'||!visible())return
+  if(i!==sequence[index]){
+   phase='done';generation++;endRound({el,state,game,perform,score:lightsScore(round),summary:`Je onthield ${round} van de zes reeksen. De lichtjes wachten op je volgende poging!`});return
+  }
+  index++
+  set(el,'.arcade-live',`Goed! ${index}/${sequence.length} lichtjes`)
+  if(index===sequence.length){
+   phase='between';cards.forEach(c=>c.disabled=true);round++
+   if(round===lightsRounds){endRound({el,state,game,perform,score:100,summary:'Alle zes lichtjeskettingen foutloos onthouden!'});return}
+   setTimeout(()=>{if(visible()&&phase==='between')next()},700)
+  }
+ })
+}
+function slideGame(show,state,game,perform){
+ const scramble=slideScramble(),icons=['','🎄','🔔','⭐','🎁','🧦','🕯️','🦌','🍪']
+ let board=scramble.board,moves=0,finished=false
+ const el=base(show,state,game,perform,`<div class="arcade-play">
+ <p class="arcade-instructions">Tik een pakje naast het lege vak om het te verschuiven. Zet 1 t/m 8 op volgorde, met het lege vak rechtsonder.</p>
+ <p class="arcade-live" role="status">0 zetten</p>
+ <div class="slide-grid">${board.map((_,i)=>button('',`data-slide="${i}"`)).join('')}</div>
+ <button type="button" class="secondary" data-slide-end>Ronde afsluiten</button>
+ </div>`)
+ if(!el)return
+ const cards=[...el.querySelectorAll('[data-slide]')]
+ function paint(){
+  const blank=board.indexOf(0)
+  cards.forEach((card,i)=>{
+   const v=board[i];card.dataset.empty=String(!v)
+   card.innerHTML=v?`<span aria-hidden="true">${icons[v]}</span><strong>${v}</strong>`:'·'
+   card.setAttribute('aria-label',v?'Pakje '+v:'Leeg vak')
+   card.disabled=!slideNeighbors(blank).includes(i)
+  })
+  set(el,'.arcade-live',`${moves} zetten`)
+ }
+ function finish(solved){
+  if(finished)return
+  finished=true;endRound({el,state,game,perform,score:slideScore(moves,solved),summary:solved?`Alle pakjes staan goed in ${moves} zetten!`:'Ronde afgesloten. Probeer gerust een nieuwe pakjesroute!'})
+ }
+ cards.forEach((card,i)=>card.onclick=()=>{
+  if(finished)return
+  const next=slideMove(board,i);if(!next)return
+  board=next;moves++;paint();if(slideSolved(board))finish(true)
+ })
+ el.querySelector('[data-slide-end]').onclick=()=>finish(false)
+ paint()
+}
+function duelGame(show,state,game,perform){
+ let board=Array(9).fill(null),finished=false
+ const el=base(show,state,game,perform,`<div class="arcade-play">
+ <p class="arcade-instructions">Jij bent het rendier 🦌. De elf 🎅 speelt tegen je. Maak drie op een rij: horizontaal, verticaal of diagonaal.</p>
+ <p class="arcade-live" role="status">Jij begint!</p>
+ <div class="duel-grid">${board.map((_,i)=>button('·',`data-duel="${i}" aria-label="Vak ${i+1}, leeg"`)).join('')}</div>
+ </div>`)
+ if(!el)return
+ const cards=[...el.querySelectorAll('[data-duel]')]
+ function paint(){
+  cards.forEach((card,i)=>{
+   const value=board[i];card.dataset.duelPiece=value||'empty'
+   card.textContent=value==='reindeer'?'🦌':value==='elf'?'🎅':'·'
+   card.setAttribute('aria-label',`Vak ${i+1}, ${value==='reindeer'?'rendier':value==='elf'?'elf':'leeg'}`)
+   card.disabled=!!value||finished
+  })
+ }
+ function stop(result){
+  if(!result)return false
+  finished=true;paint()
+  endRound({el,state,game,perform,score:duelScore(result),summary:result==='reindeer'?'Je hebt de elf verslagen!':result==='draw'?'Gelijkspel! Jullie zijn aan elkaar gewaagd.':'De elf wint deze ronde. Tijd voor revanche!'})
+  return true
+ }
+ cards.forEach((card,i)=>card.onclick=()=>{
+  if(finished||board[i])return
+  board[i]='reindeer';if(stop(duelWinner(board)))return
+  const response=elfMove(board);if(response!==null)board[response]='elf'
+  if(stop(duelWinner(board)))return
+  paint();set(el,'.arcade-live','De elf heeft gespeeld. Jij bent weer aan de beurt!')
+ })
+ paint()
+}
+
 export function arcade(show,state,action,perform,id='arcade'){
  const game=games.find(g=>id==='arcade-'+g.id)
- if(game)return ({vault,memory,snow,quiz:quizGame})[game.id](show,state,game,perform)
+ if(game)return ({vault,memory,snow,quiz:quizGame,lights:lightsGame,slide:slideGame,duel:duelGame})[game.id](show,state,game,perform)
  const completed=games.filter(g=>records(state,g.id).completed).length
- show('De Speelkamer',section(`<header class="arcade-hero"><span aria-hidden="true">🎄</span><div><div class="kicker">✦ Extra spelplezier ✦</div><h3>Jouw geheime speelkamer</h3><p>Vier kerstspellen, helemaal voor jou. Speel wanneer je wilt en verbeter je eigen record.</p></div></header>
- <div class="arcade-progress"><strong>${completed} van 4 afgerond</strong><progress value="${completed}" max="4" aria-label="Afgeronde bonusspellen"></progress><small>Deze bonusspellen tellen niet mee voor je teammissies.</small></div>
+ show('De Speelkamer',section(`<header class="arcade-hero"><span aria-hidden="true">🎄</span><div><div class="kicker">✦ Extra spelplezier ✦</div><h3>Jouw geheime speelkamer</h3><p>${games.length} kerstspellen, helemaal voor jou. Speel wanneer je wilt en verbeter je eigen record.</p></div></header>
+ <div class="arcade-progress"><strong>${completed} van ${games.length} afgerond</strong><progress value="${completed}" max="${games.length}" aria-label="Afgeronde bonusspellen"></progress><small>Deze bonusspellen tellen niet mee voor je teammissies.</small></div>
  <div class="arcade-games">${games.map(g=>`<article class="arcade-game"><span class="arcade-icon" aria-hidden="true">${g.icon}</span><div><h4>${g.title}</h4><p>${g.intro}</p><small>${textRecord(records(state,g.id))}</small></div><button type="button" data-arc-game="${g.id}">${records(state,g.id).completed?'Speel opnieuw':'Speel'} ›</button></article>`).join('')}</div>`))
  const el=element()
  el?.querySelectorAll('[data-arc-game]').forEach(b=>b.onclick=()=>go(perform,'arcade-'+b.dataset.arcGame))
