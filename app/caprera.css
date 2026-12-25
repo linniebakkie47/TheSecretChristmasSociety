@@ -14,3 +14,11 @@
 
 .caprera-hint{margin:8px 0;padding:10px;border-left:3px solid #98743c;background:#f1ddba;color:#422416;text-align:left;font:1rem/1.5 var(--tekst)}
 #caprera-hint-button{margin:10px 0 0}
+/* A permanent, clickable cabinet in the Raadzaal. The five locks are aggregate
+   indicators, not public identities; the server decides access to the code. */
+.world .councilVault{position:absolute;z-index:2;right:clamp(10px,3vw,30px);top:clamp(110px,22%,190px);width:clamp(116px,29vw,176px);display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 5px 8px;margin:0;border:1px solid #d5b06f;border-radius:13px;background:linear-gradient(155deg,#17382ded,#10170ef5);color:#ffe1a0;box-shadow:0 12px 25px #000b;text-align:center;min-height:44px;font:normal .95rem/1.2 var(--titel);touch-action:manipulation}
+.councilVault svg{width:100%;height:auto;max-height:150px;filter:drop-shadow(0 4px 6px #0008)}
+.councilVault-title{font-weight:bold;text-shadow:0 1px 3px #000}
+.councilVault small{font:600 .75rem/1.2 var(--tekst);color:#e7d6b3}
+.councilVault .vault-lock-open{filter:drop-shadow(0 0 4px #9ee7ae)}
+@media(max-height:500px){.world .councilVault{top:73px;width:104px}.councilVault svg{max-height:85px}.councilVault-title{font-size:.77rem}}
