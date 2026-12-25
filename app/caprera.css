@@ -1,0 +1,16 @@
+.caprera{max-width:570px;text-align:center;margin:0 auto}
+.caprera h3{color:#ffe1a0}
+.caprera-counter{margin:14px auto;padding:10px;border:1px solid #c5a36880;border-radius:12px;background:#0b241dcc}
+.caprera-stars{display:flex;justify-content:center;gap:clamp(7px,3vw,16px);font-size:clamp(1.7rem,8vw,2.4rem);color:#c5a36899}
+.caprera-stars .filled{color:#ffdc95;text-shadow:0 0 15px #e9c06e90}
+#caprera-count{color:#ffe1a0;font-weight:600;margin:6px 0}
+#caprera-code{max-width:250px;margin:6px auto 12px;text-align:center;letter-spacing:.33em;font-size:1.55rem;font-weight:700;font-variant-numeric:tabular-nums}
+#caprera-form label{margin:16px 0}
+#caprera-wait{border:1px solid #8bc69a;background:#1f4333;padding:14px;border-radius:8px}
+#caprera-riddle{margin:14px 0;color:var(--inkt);padding:20px;border:4px double #c5a368;background:linear-gradient(#fff9edf0,#f6e8cfd9),url(images/collectie/perkament.png) center/cover}
+#caprera-riddle h3{font-size:1.55rem;color:var(--bordeaux)}
+#caprera-riddle .kicker{color:#7d5824}
+#caprera-riddle-text{white-space:pre-wrap;font:1.25rem/1.5 var(--titel);padding:8px 0}
+
+.caprera-hint{margin:8px 0;padding:10px;border-left:3px solid #98743c;background:#f1ddba;color:#422416;text-align:left;font:1rem/1.5 var(--tekst)}
+#caprera-hint-button{margin:10px 0 0}

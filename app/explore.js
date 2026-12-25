@@ -7,6 +7,7 @@ import {settings,board} from './bell.js'
 import {starCard,repair} from './northstar.js'
 import {gallery,frameMission,freePhoto} from './gallery.js'
 import {arcade} from './arcade.js'
+import {caprera,syncCaprera} from './caprera.js'
 import {inbox,sealed,openMail,renderChat,chatRoom} from './post.js'
 import {playIntro,soundtrack} from './film.js'
 import {panorama} from './panorama.js'
@@ -128,6 +129,11 @@ export function explore(root,state,manage,exit){
    first.dataset.act='book'
    first.textContent=state.feast.exchange&&!state.feast.executed?'🎁 De grote verwisseling ›':state.feast.role?'Missieboek · Jullie geheime taak ›':'Receptenboek · '+state.feast.earned.length+'/5 ›'
   }
+  if(current==='hal'&&state.caprera?.open&&(!state.caprera.unlocked||!state.feast?.exchange)){
+   first.hidden=false
+   first.dataset.act='caprera'
+   first.textContent=capreraLabel()+' ›'
+  }
   unread=!!mail.length||!!team&&postMark!==seen
   const postButton=q('.tools [data-act=post]')
   postButton.classList.toggle('new',unread)
@@ -192,6 +198,7 @@ export function explore(root,state,manage,exit){
    '<button class="secondary" data-act="traceSound">'+(traceSound?'Spoorgeluid uitzetten':'Spoorgeluid aanzetten')+'</button>'+
    (found.size?action('melody','♫ Luister naar je lichtspoor'):'')+action('book','Terug naar het missieboek'))
  }
+ const capreraLabel=()=>state.caprera?.unlocked?'✦ Het laatste raadsel':state.caprera?.open?'🔐 Gezamenlijke code · '+state.caprera.count+'/5 teams':'🔐 Gezamenlijke code'
  const winterMenu=()=>state.feast?action('council','De Raadzaal')+action('feast','De vijf voorwerpen')+action('cookbook','Het gezamenlijke receptenboek')+action('contributions','Menu & muziek'):''
  function perform(id,fresh){
   if(fresh?.me){state=fresh;paint()}
@@ -233,6 +240,7 @@ export function explore(root,state,manage,exit){
    return
   }
   if(id.startsWith('photo-'))return gallery(show,state,id)
+  if(id==='caprera')return caprera(show,state)
   if(id==='gallery')return gallery(show,state)
   if(id==='gallery-add')return freePhoto(show,state,perform)
   if(id==='arcade'||id.startsWith('arcade-'))return arcade(show,state,action,perform,id)
@@ -271,10 +279,10 @@ export function explore(root,state,manage,exit){
     paint()
     break
    case 'chat':if(joined)chatRoom(show,state,team);else perform('board');break
-   case 'menu':show('Het genootschap',winterMenu()+action('board','Activiteitenbord')+action('bell','🔔 Kerstbel en installatie')+action('intro','▷ Introfilm · 1 minuut')+action('routes','Alle kamers')+action('gallery','De kerstgalerij')+action('arcade','🎮 De Speelkamer')+(joined?action('team','Teamkamer · '+esc(team.name)):'')+action('people','Gastenboek en mijn team')+action('profile','Mijn dossier')+action('book','Missies')+(state.me.admin?action('control','Beheer'):'')+action('exit','Uitloggen'));break
+   case 'menu':show('Het genootschap',winterMenu()+action('board','Activiteitenbord')+action('bell','🔔 Kerstbel en installatie')+action('intro','▷ Introfilm · 1 minuut')+action('routes','Alle kamers')+action('gallery','De kerstgalerij')+action('arcade','🎮 De Speelkamer')+(state.caprera?action('caprera',capreraLabel()):'')+(joined?action('team','Teamkamer · '+esc(team.name)):'')+action('people','Gastenboek en mijn team')+action('profile','Mijn dossier')+action('book','Missies')+(state.me.admin?action('control','Beheer'):'')+action('exit','Uitloggen'));break
    case 'exit':exit();break
    case 'control':if(state.me.admin)manage();break
-   case 'routes':show('Kies een kamer',winterMenu()+action('gallery','✦ De kerstgalerij')+action('arcade','🎮 De Speelkamer')+list()+'<h3>In deze kamer</h3>'+rooms[current][2].filter(x=>x[3]&&!rooms[x[2]]).map(x=>action(x[2],x[3])).join(''));break
+   case 'routes':show('Kies een kamer',winterMenu()+action('gallery','✦ De kerstgalerij')+action('arcade','🎮 De Speelkamer')+(state.caprera?action('caprera',capreraLabel()):'')+list()+'<h3>In deze kamer</h3>'+rooms[current][2].filter(x=>x[3]&&!rooms[x[2]]).map(x=>action(x[2],x[3])).join(''));break
    case 'profile':show('Mijn dossier',profile(state.me,state.questions));break
    case 'greetings':guestbook(show,state);break
    case 'people':
@@ -286,7 +294,7 @@ export function explore(root,state,manage,exit){
     const archive=openingMission(state,team)+traceCard()
     const scheduled=state.missions.filter(m=>!m.package&&!m.recipe).sort((a,b)=>Number(!!b.routeCard||!!b.finale)-Number(!!a.routeCard||!!a.finale)||b.at-a.at)
     show('Het missieboek',state.feast?
-     '<p>📷 Sluit elke missie af met één kerstfoto per team. Zo groeit de kerstgalerij bij elke opdracht!</p>'+action('gallery','Bekijk de kerstgalerij')+action('arcade','🎮 Speelkamer · 4 bonusspelletjes')+feastCard(state)+action('contributions','Menu & muziek')+action('council','De Raadzaal')+missions(scheduled,team)+'<details><summary>Teamvorming en lichtsporen · '+found.size+'/3</summary>'+archive+'</details>':
+     '<p>📷 Sluit elke missie af met één kerstfoto per team. Zo groeit de kerstgalerij bij elke opdracht!</p>'+action('gallery','Bekijk de kerstgalerij')+action('arcade','🎮 Speelkamer · 4 bonusspelletjes')+(state.caprera?action('caprera',capreraLabel()):'')+feastCard(state)+action('contributions','Menu & muziek')+action('council','De Raadzaal')+missions(scheduled,team)+'<details><summary>Teamvorming en lichtsporen · '+found.size+'/3</summary>'+archive+'</details>':
      archive+(team?.confirmed.length===3?missions(scheduled,team):''))
     break
    }
@@ -361,6 +369,11 @@ export function explore(root,state,manage,exit){
     state.masked=s.masked
     if(q('#council')&&sheet.open)updateCouncil(s)
    }
+   const capreraUnlocked=!state.caprera?.unlocked&&s.caprera?.unlocked
+   state.caprera=s.caprera||null
+   if(q('#caprera')&&sheet.open)syncCaprera(state.caprera)
+   for(const button of inside.querySelectorAll('[data-act=caprera]'))button.textContent=capreraLabel()
+   if(!(q('#caprera')&&sheet.open)&&capreraUnlocked)notify('✦ Het laatste raadsel is open! Ga naar de gezamenlijke code.')
    state.freeGallery=s.freeGallery||[]
    state.arcade=s.arcade||{}
    if(q('#notes')){state.notes=s.notes;renderNotes(s)}
@@ -384,10 +397,12 @@ export function explore(root,state,manage,exit){
   },
   update(s,quiet){
    const lit=quiet&&joined&&s.missions.find(x=>x.repaired&&state.missions.some(y=>y.id===x.id&&!y.repaired))
+   const capreraUnlocked=!state.caprera?.unlocked&&s.caprera?.unlocked
    state=s
    if(!quiet)sheet.close()
    paint()
    if(lit)celebrate(lit)
+   else if(quiet&&capreraUnlocked&&!sheet.open)perform('caprera')
   },
   destroy(){stopWorkshop();document.removeEventListener("star-lit",lit);document.removeEventListener("mission-complete",reveal);soundtrack(false);root.removeEventListener('click',clicked);window.removeEventListener('keydown',keys);pano.destroy()}
  }

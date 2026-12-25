@@ -1,3 +1,4 @@
+import {capreraView,submitCaprera} from './caprera.mjs'
 import {arcadeView,saveArcade,galleryView,addGallery,galleryPainting} from './bonus.mjs'
 import {activate,adminView,winterState,winterPlay,beforePhoto,afterPhoto} from './winter.mjs'
 import {bells,event,feed,subscribe} from './bells.mjs'
@@ -110,7 +111,7 @@ export function play(g,route,d,token,headers,isAdmin){
  const program=()=>missions.slice().sort((a,b)=>a.at-b.at)
  if(route==='state'||route==='pulse'){
   const {code,...self}=me
-  return winterState(g,joined?team:null,online,{arcade:arcadeView(g,uid),freeGallery:galleryView(g,uid),notes:g.notes||[],activities:feed(g,uid),pushKey:bell.keys.publicKey,subscribed:bell.devices.some(d=>d.token===token),me:self,questions,teams,letters:mail(false),chat:chat.filter(m=>m.teamId===member),
+  return winterState(g,joined?team:null,online,{caprera:capreraView(g,joined?team:null,now),arcade:arcadeView(g,uid),freeGallery:galleryView(g,uid),notes:g.notes||[],activities:feed(g,uid),pushKey:bell.keys.publicKey,subscribed:bell.devices.some(d=>d.token===token),me:self,questions,teams,letters:mail(false),chat:chat.filter(m=>m.teamId===member),
    players:players.map(p=>{
     const row={id:p.id,alias:p.alias||p.name,online:p.id===uid||online.has(p.id)}
     if(row.online)Object.assign(row,{room:online.get(p.id)||'hal',photo:p.photo,teamId:p.teamId,blunder:p.answers[0]||''})
@@ -120,6 +121,7 @@ export function play(g,route,d,token,headers,isAdmin){
     return m
    })})
  }
+ if(route==='caprera-code')return submitCaprera(g,joined?team:null,me,d,now)
  if(route==='arcade-score')return saveArcade(g,uid,d)
  if(route==='gallery-add')return addGallery(g,me,joined?team:null,d,now)
  if(route==='winter-start'){
