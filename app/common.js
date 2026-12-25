@@ -26,7 +26,7 @@ async function follow(){
  if(!world||!destination||document.querySelector('dialog[open]'))return
  const target=destination
  destination=null
- if(/^(board|book|people|chat|council|caprera|feast|feast-role|feast-package|mail-\d+|photo-\d+-\d+)$/.test(target))world.open(target)
+ if(/^(board|book|people|chat|council|caprera|speelkamer|arcade|feast|feast-role|feast-package|mail-\d+|photo-\d+-\d+)$/.test(target))world.open(target)
 }
 navigator.serviceWorker?.addEventListener('message',async e=>{
  if(!e.data?.action)return
