@@ -58,3 +58,16 @@
 .arcade-save{font-size:.88rem;color:#d7e9c2;padding:8px}
 @media(min-width:480px){.vault-symbols{grid-template-columns:repeat(6,1fr)}.arcade-hero{padding:20px}}
 @media(max-width:350px){.arcade-play{padding:7px}.memory-grid,.snow-grid{gap:5px}.arcade-row{display:block}}
+.lights-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:330px;margin:12px auto}
+.lights-grid button{aspect-ratio:1.2;font-size:clamp(2rem,10vw,3rem);margin:0;min-height:60px;background:#1a3326;border:2px solid #9a7e4f;opacity:1;filter:saturate(.6)}
+.lights-grid button[data-flash=true]{background:#e8c986;color:#1b2c1f;filter:saturate(1.7);box-shadow:0 0 20px #f4d492;border-color:#fff1b1;transform:scale(1.04)}
+.lights-grid button:not(:disabled){filter:none;cursor:pointer}
+.slide-grid,.duel-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;max-width:350px;margin:12px auto}
+.slide-grid button,.duel-grid button{min-height:54px;aspect-ratio:1;margin:0;padding:4px;display:grid;place-items:center;opacity:1;border:1px solid #c5a368;font-size:clamp(1.55rem,8vw,2.4rem);background:linear-gradient(145deg,#244c36,#142a20)}
+.slide-grid button{grid-template-rows:minmax(0,1fr) auto;font-size:clamp(1.3rem,7vw,2rem);gap:0}
+.slide-grid button strong{font:600 .85rem/1.2 var(--tekst)}
+.slide-grid button:not(:disabled){border:2px solid #e8c986;box-shadow:0 0 8px #d5b06f40}
+.slide-grid button[data-empty=true]{background:#0b1c16;border:1px dashed #b49b65;grid-template-rows:1fr}
+.duel-grid button[data-duel-piece=reindeer]{background:#234d36}
+.duel-grid button[data-duel-piece=elf]{background:#612941}
+@media(prefers-reduced-motion:reduce){.lights-grid button[data-flash=true]{transform:none}}
