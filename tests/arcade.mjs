@@ -25,3 +25,25 @@ for(const q of quiz){assert.equal(q.a.length,3);assert(q.correct>=0&&q.correct<q
 assert.deepEqual(shuffled([1,2,3],()=>.99),[1,2,3])
 assert.deepEqual(shuffled([1,2,3],()=>0),[2,3,1])
 console.log('Arcade: Mastermind duplicates, memory pairs and moves, snow score, quiz score and shuffle passed.')
+
+const {lightsRounds,lightsScore,slideScramble,slideMove,slideSolved,slideNeighbors,slideScore,duelWinner,elfMove,duelScore}=await import('../app/arcade.js')
+assert.equal(lightsRounds,6);assert.equal(lightsScore(0),0);assert.equal(lightsScore(3),50);assert.equal(lightsScore(6),100)
+for(const random of [()=>.1,()=>.9,Math.random]){
+ for(let t=0;t<20;t++){
+  const {board,solution}=slideScramble(random)
+  assert(!slideSolved(board));assert.deepEqual([...board].sort((a,b)=>a-b),[0,1,2,3,4,5,6,7,8])
+  let current=board
+  for(const move of solution){current=slideMove(current,move);assert(current,'Scramble must have a legal inverse')}
+  assert(slideSolved(current))
+ }
+}
+assert.deepEqual(slideNeighbors(4),[1,7,3,5])
+assert.equal(slideMove([1,2,3,4,5,6,7,8,0],0),null)
+assert.equal(slideScore(20,true),70);assert.equal(slideScore(100,true),20);assert.equal(slideScore(1,false),0)
+assert.equal(duelWinner(['elf','elf','elf',null,null,null,null,null,null]),'elf')
+assert.equal(duelWinner(['reindeer',null,null,null,'reindeer',null,null,null,'reindeer']),'reindeer')
+assert.equal(duelWinner(['reindeer','elf','reindeer','reindeer','elf','elf','elf','reindeer','reindeer']),'draw')
+assert.equal(elfMove(['elf','elf',null,'reindeer',null,null,'reindeer',null,null]),2)
+assert.equal(elfMove(['reindeer','reindeer',null,null,'elf',null,null,null,null]),2)
+assert.equal(duelScore('reindeer'),100);assert.equal(duelScore('draw'),60);assert.equal(duelScore('elf'),20)
+console.log('New games: light scoring, always-solvable slides and inverse moves, and duel wins/blocks/draws passed.')
