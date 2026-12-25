@@ -1,6 +1,6 @@
 // The two bonus features are independent from the team missions. Free photos use
 // negative IDs and team=0 in the existing paintings table; all mission IDs are positive.
-const kinds=new Set(['vault','memory','snow','quiz'])
+const kinds=new Set(['vault','memory','snow','quiz','lights','slide','duel'])
 const check=(ok,message='Controleer de ingevulde gegevens.',http=400)=>{if(!ok)throw Object.assign(Error(message),{http})}
 const photoPrefix='data:image/jpeg;base64,'
 export const arcadeView=(g,uid)=>g.arcade?.[uid]||{}
