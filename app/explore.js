@@ -4,7 +4,7 @@ import {contributions,cookbook} from './contribution.js'
 import {elf,helpers,workshop,animateWorkshop} from './elves.js'
 import {openingMission,guestbook,renderNotes} from './guestbook.js'
 import {settings,board} from './bell.js'
-import {starCard,repair} from './northstar.js'
+import {starCard,repair,finaleFilm} from './northstar.js'
 import {gallery,frameMission,freePhoto} from './gallery.js'
 import {arcade} from './arcade.js'
 import {caprera,syncCaprera} from './caprera.js'
@@ -68,6 +68,7 @@ export function explore(root,state,manage,exit){
  <dialog id="sheet" aria-labelledby="sheetTitle"><div class="sheethead"><h2 id="sheetTitle"></h2><button class="secondary" aria-label="Sluiten" data-act="close">×</button></div><div id="inside"></div></dialog>
  <dialog id="inviteDialog" aria-labelledby="guestName"></dialog>`
  const q=sel=>root.querySelector(sel),stage=q('.scene'),sheet=q('#sheet'),inside=q('#inside')
+ sheet.addEventListener('close',()=>{const v=q('.finaleMovie video');if(v){v.pause();soundtrack(sound)}})
  const turn={value:.5}, pano=panorama(stage,turn)
  const stopWorkshop=animateWorkshop(stage,pano,()=>current==='raad'?'salon':current)
  const guide=txt=>q('.guide').textContent=txt
@@ -206,6 +207,7 @@ export function explore(root,state,manage,exit){
  const capreraLabel=()=>state.caprera?.unlocked?'✦ Het laatste raadsel':state.caprera?.open?'🔐 Gezamenlijke code · '+state.caprera.count+'/5 teams':'🔐 Gezamenlijke code'
  const winterMenu=()=>state.feast?action('council','De Raadzaal')+action('feast','De vijf voorwerpen')+action('cookbook','Het gezamenlijke receptenboek')+action('contributions','Menu & muziek'):''
  function perform(id,fresh){
+  if(id!=='finale-film'&&q('.finaleMovie video')){q('.finaleMovie video').pause();soundtrack(sound)}
   if(fresh?.me){state=fresh;paint()}
   if(id==='council'&&state.social){
    try{localStorage.setItem('raadpost-'+state.me.id,String(state.social.messages.at(-1)?.at||0))}catch{}
@@ -249,6 +251,11 @@ export function explore(root,state,manage,exit){
   if(id==='gallery')return gallery(show,state)
   if(id==='gallery-add')return freePhoto(show,state,perform)
   if(id==='arcade'||id.startsWith('arcade-'))return arcade(show,state,action,perform,id)
+  if(id==='finale-film'){
+   const m=state.missions.find(x=>x.finale&&x.repaired)
+   if(m&&state.finaleMedia){soundtrack(false);finaleFilm(show,m,state.finaleMedia)}
+   return
+  }
   if(id.startsWith('repair-')){
    const m=state.missions.find(m=>m.id===Number(id.slice(7)))
    if(m?.finale&&joined) m.repaired?celebrate(m):repair(show,m)
@@ -299,8 +306,8 @@ export function explore(root,state,manage,exit){
     const archive=openingMission(state,team)+traceCard()
     const scheduled=state.missions.filter(m=>!m.package&&!m.recipe).sort((a,b)=>Number(!!b.routeCard||!!b.finale)-Number(!!a.routeCard||!!a.finale)||b.at-a.at)
     show('Het missieboek',state.feast?
-     '<p>📷 Sluit elke missie af met één kerstfoto per team. Zo groeit de kerstgalerij bij elke opdracht!</p>'+action('gallery','Bekijk de kerstgalerij')+action('speelkamer','🎮 Speelkamer · 7 bonusspelletjes')+(state.caprera?action('caprera',capreraLabel()):'')+feastCard(state)+action('contributions','Menu & muziek')+action('council','De Raadzaal')+missions(scheduled,team)+'<details><summary>Teamvorming en lichtsporen · '+found.size+'/3</summary>'+archive+'</details>':
-     archive+(team?.confirmed.length===3?missions(scheduled,team):''))
+     '<p>📷 Sluit elke missie af met één kerstfoto per team. Zo groeit de kerstgalerij bij elke opdracht!</p>'+action('gallery','Bekijk de kerstgalerij')+action('speelkamer','🎮 Speelkamer · 7 bonusspelletjes')+(state.caprera?action('caprera',capreraLabel()):'')+feastCard(state)+action('contributions','Menu & muziek')+action('council','De Raadzaal')+missions(scheduled,team,state.finaleMedia)+'<details><summary>Teamvorming en lichtsporen · '+found.size+'/3</summary>'+archive+'</details>':
+     archive+(team?.confirmed.length===3?missions(scheduled,team,state.finaleMedia):''))
     break
    }
    case 'map':show('De geheime kaart',picture('kaart')+'<p>Volg de gouden ster. De eindbestemming blijft nog geheim.</p>'+list());break
@@ -327,7 +334,7 @@ export function explore(root,state,manage,exit){
   if(!m||!team)return
   if(sound)chime(true)
   const names=state.teams.map(t=>'<p><b>'+esc(t.name)+'</b><br>'+esc((t.members||[]).map(id=>state.players.find(p=>p.id===id)?.alias).filter(Boolean).join(' · '))+'</p>').join('')
-  show('Het licht is terug',(state.social?'<div class="starJoin" aria-hidden="true"><i></i><i></i><i></i></div><h3>De maskers mogen af!</h3>'+(state.contribution?.banquet?action('banquet','✦ Open de bladzijde van de Hoge Raad'):'')+names:'')+starCard({...m,repaired:true},team)+action('frame-'+m.id,'Maak jullie teamportret')+action('book','Missieboek'))
+  show('Het licht is terug',(state.social?'<div class="starJoin" aria-hidden="true"><i></i><i></i><i></i></div><h3>De maskers mogen af!</h3>'+(state.contribution?.banquet?action('banquet','✦ Open de bladzijde van de Hoge Raad'):'')+names:'')+starCard({...m,repaired:true},team,state.finaleMedia)+action('frame-'+m.id,'Maak jullie teamportret')+action('book','Missieboek'))
  }
  const lit=e=>celebrate(state.missions.find(m=>m.id===e.detail))
  document.addEventListener('star-lit',lit)
@@ -376,6 +383,7 @@ export function explore(root,state,manage,exit){
    }
    const capreraUnlocked=!state.caprera?.unlocked&&s.caprera?.unlocked
    state.caprera=s.caprera||null
+   state.finaleMedia=s.finaleMedia||null
    if(current==='raad')place()
    if(q('#caprera')&&sheet.open)syncCaprera(state.caprera)
    for(const button of inside.querySelectorAll('[data-act=caprera]'))button.textContent=capreraLabel()
