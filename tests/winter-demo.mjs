@@ -4,7 +4,8 @@ import {readFile} from 'node:fs/promises'
 import {play,hash} from '../netlify/game.mjs'
 import {activate} from '../netlify/winter.mjs'
 import {ideas} from '../app/mission-ideas.js'
-const origin='http://127.0.0.1:18632'
+const port=Number(process.env.TEST_PORT)||18632
+const origin='http://127.0.0.1:'+port
 let state={}
 const photos=new Map()
 play(state,'login',{code:'TEST'},'',new Headers(),v=>v==='TEST')
@@ -17,13 +18,13 @@ state.serial=5
 state.missions=ideas.map((m,i)=>({...m,id:i+1,done:[],at:Date.now()+86400000}))
 activate(state,Date.now())
 createServer(async(req,res)=>{
- if(req.headers.host!=='127.0.0.1:18632'||req.headers.origin&&req.headers.origin!==origin){res.writeHead(403);return res.end()}
+ if(req.headers.host!=='127.0.0.1:'+port||req.headers.origin&&req.headers.origin!==origin){res.writeHead(403);return res.end()}
  if(!req.url.startsWith('/api/')){
   const path=req.url.split('?')[0]
   if(!/^\/[a-zA-Z0-9_./-]*$/.test(path)||path.includes('..'))return res.end()
   const file=path==='/'?'index.html':path.slice(1)
   try{
-   res.setHeader('content-type',({js:'application/javascript',css:'text/css',html:'text/html',png:'image/png',mp4:'video/mp4',json:'application/json'})[file.split('.').pop()]||'application/octet-stream')
+   res.setHeader('content-type',({js:'application/javascript',css:'text/css',html:'text/html',png:'image/png',svg:'image/svg+xml',mp4:'video/mp4',json:'application/json'})[file.split('.').pop()]||'application/octet-stream')
    return res.end(await readFile(new URL('../app/'+file,import.meta.url)))
   }catch{res.writeHead(404);return res.end()}
  }
@@ -39,4 +40,4 @@ createServer(async(req,res)=>{
   if(h.has('Set-Cookie'))res.setHeader('Set-Cookie',h.get('Set-Cookie').replace('Secure; ','').replace('session=','winter='))
   res.end(JSON.stringify(result))
  }catch(err){res.writeHead(err.http||500);res.end(JSON.stringify({error:err.message}))}
-}).listen(18632,'127.0.0.1')
+}).listen(port,'127.0.0.1')
